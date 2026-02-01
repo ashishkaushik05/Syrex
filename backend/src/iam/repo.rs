@@ -78,7 +78,7 @@ pub async fn attach_permission_to_role(
 /// Assign a role to a user within an organization
 pub async fn assign_role_to_user(
     pool: &PgPool,
-    id: RoleId, // This variable name is slightly confusing, let's look at the request object
+    role_id: RoleId,
     user_id: UserId,
     org_id: OrganizationId,
 ) -> Result<UserRoleAssignment, sqlx::Error> {
@@ -94,7 +94,7 @@ pub async fn assign_role_to_user(
         "#,
         user_id.0,
         org_id.0,
-        id.0
+        role_id.0
     )
     .fetch_one(pool)
     .await
