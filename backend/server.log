@@ -1,0 +1,2 @@
+{"v":0,"name":"syrex-backend","msg":"Initializing database connection pool...","level":30,"hostname":"ashish-Dell-G15-5511","pid":1518823,"time":"2026-02-01T10:10:21.256140813Z","target":"backend","line":30,"file":"src/main.rs"}
+Fatal error: Failed to connect to database

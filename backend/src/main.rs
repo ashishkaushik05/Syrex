@@ -2,6 +2,7 @@ use actix_web::{App, HttpServer, web};
 use tracing::info;
 
 mod api;
+mod auth; // Internal auth module
 mod config;
 mod db;
 mod observability;

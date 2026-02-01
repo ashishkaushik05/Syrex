@@ -11,7 +11,7 @@ pub async fn init_pool(settings: &DatabaseSettings) -> Result<PgPool, DatabaseEr
     let ssl_mode = if settings.require_ssl {
         PgSslMode::Require
     } else {
-        PgSslMode::Prefer
+        PgSslMode::Disable
     };
 
     let connect_options = PgConnectOptions::new()

@@ -1,0 +1,73 @@
+use super::errors::AuthError;
+use super::models::{NewUser, Session, User};
+use super::repo;
+use argon2::{
+    Argon2,
+    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
+};
+use chrono::{Duration, Utc};
+use secrecy::ExposeSecret;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+const SESSION_LENGTH_DAYS: i64 = 7;
+
+fn hash_password(password: &str) -> Result<String, AuthError> {
+    let salt = SaltString::generate(&mut OsRng);
+    let argon2 = Argon2::default();
+    argon2
+        .hash_password(password.as_bytes(), &salt)
+        .map(|h| h.to_string())
+        .map_err(|e| AuthError::HashError(e.to_string()))
+}
+
+fn verify_password(password: &str, password_hash: &str) -> bool {
+    let argon2 = Argon2::default();
+    let parsed_hash = match PasswordHash::new(password_hash) {
+        Ok(h) => h,
+        Err(_) => return false,
+    };
+    argon2
+        .verify_password(password.as_bytes(), &parsed_hash)
+        .is_ok()
+}
+
+fn generate_session_token() -> Uuid {
+    Uuid::new_v4()
+}
+
+pub async fn register_user(pool: &PgPool, new_user: NewUser) -> Result<User, AuthError> {
+    let password_hash = hash_password(new_user.password.expose_secret())?;
+    repo::create_user(pool, &new_user.phone, &password_hash).await
+}
+
+pub async fn login(pool: &PgPool, phone: &str, password: &str) -> Result<Session, AuthError> {
+    let (user, stored_hash) = repo::get_user_by_phone(pool, phone)
+        .await?
+        .ok_or(AuthError::InvalidCredentials)?;
+
+    if !verify_password(password, stored_hash.expose_secret()) {
+        return Err(AuthError::InvalidCredentials);
+    }
+
+    if user.status != "active" {
+        return Err(AuthError::InvalidCredentials); // Or explicit suspended error
+    }
+
+    let token = generate_session_token();
+    let expires_at = Utc::now() + Duration::days(SESSION_LENGTH_DAYS);
+
+    repo::create_session(pool, user.id, token, expires_at).await
+}
+
+pub async fn verify_session(pool: &PgPool, token: &str) -> Result<Option<Session>, AuthError> {
+    let token_uuid = Uuid::parse_str(token).map_err(|_| AuthError::InvalidSession)?;
+    repo::get_session(pool, token_uuid).await
+}
+
+pub async fn logout(pool: &PgPool, token: &str) -> Result<(), AuthError> {
+    if let Ok(token_uuid) = Uuid::parse_str(token) {
+        repo::delete_session(pool, token_uuid).await?;
+    }
+    Ok(())
+}

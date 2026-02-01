@@ -1,0 +1,47 @@
+use actix_web::{HttpResponse, ResponseError, http::StatusCode};
+use thiserror::Error;
+
+#[derive(Error, Debug)]
+pub enum AuthError {
+    #[error("Invalid credentials")]
+    InvalidCredentials,
+
+    #[error("User already exists")]
+    UserAlreadyExists,
+
+    #[error(transparent)]
+    DatabaseError(#[from] sqlx::Error),
+
+    #[error("Password hashing error")]
+    HashError(String),
+
+    #[error("Invalid session")]
+    InvalidSession,
+}
+
+impl ResponseError for AuthError {
+    fn error_response(&self) -> HttpResponse {
+        match self {
+            AuthError::InvalidCredentials => HttpResponse::Unauthorized()
+                .json(serde_json::json!({"error": "Invalid credentials"})),
+            AuthError::InvalidSession => {
+                HttpResponse::Unauthorized().json(serde_json::json!({"error": "Invalid session"}))
+            }
+            AuthError::UserAlreadyExists => {
+                HttpResponse::Conflict().json(serde_json::json!({"error": "User already exists"}))
+            }
+            AuthError::DatabaseError(_) | AuthError::HashError(_) => {
+                HttpResponse::InternalServerError()
+                    .json(serde_json::json!({"error": "Internal server error"}))
+            }
+        }
+    }
+
+    fn status_code(&self) -> StatusCode {
+        match self {
+            AuthError::InvalidCredentials | AuthError::InvalidSession => StatusCode::UNAUTHORIZED,
+            AuthError::UserAlreadyExists => StatusCode::CONFLICT,
+            _ => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}

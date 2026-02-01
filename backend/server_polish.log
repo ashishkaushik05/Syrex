@@ -1,0 +1,79 @@
+   Compiling backend v0.1.0 (/home/ashish/Documents/code/Syrex/backend)
+error: error communicating with database: Connection reset by peer (os error 104)
+  --> src/auth/repo.rs:12:16
+   |
+12 |       let user = sqlx::query_as!(
+   |  ________________^
+13 | |         User,
+14 | |         r#"
+15 | |         INSERT INTO users (phone, password_hash, status)
+...  |
+20 | |         password_hash
+21 | |     )
+   | |_____^
+   |
+   = note: this error originates in the macro `$crate::sqlx_macros::expand_query` which comes from the expansion of the macro `sqlx::query_as` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: error communicating with database: Connection refused (os error 111)
+  --> src/auth/repo.rs:43:18
+   |
+43 |       let result = sqlx::query!(
+   |  __________________^
+44 | |         r#"
+45 | |         SELECT id, phone, status, created_at, password_hash
+46 | |         FROM users
+...  |
+49 | |         phone
+50 | |     )
+   | |_____^
+   |
+   = note: this error originates in the macro `$crate::sqlx_macros::expand_query` which comes from the expansion of the macro `sqlx::query` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: error communicating with database: Connection refused (os error 111)
+  --> src/auth/repo.rs:73:19
+   |
+73 |       let session = sqlx::query_as!(
+   |  ___________________^
+74 | |         Session,
+75 | |         r#"
+76 | |         INSERT INTO sessions (id, user_id, expires_at)
+...  |
+82 | |         expires_at
+83 | |     )
+   | |_____^
+   |
+   = note: this error originates in the macro `$crate::sqlx_macros::expand_query` which comes from the expansion of the macro `sqlx::query_as` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: error communicating with database: Connection refused (os error 111)
+  --> src/auth/repo.rs:91:19
+   |
+91 |       let session = sqlx::query_as!(
+   |  ___________________^
+92 | |         Session,
+93 | |         r#"
+94 | |         SELECT id, user_id, expires_at, created_at
+...  |
+98 | |         token
+99 | |     )
+   | |_____^
+   |
+   = note: this error originates in the macro `$crate::sqlx_macros::expand_query` which comes from the expansion of the macro `sqlx::query_as` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: error communicating with database: Connection refused (os error 111)
+   --> src/auth/repo.rs:107:5
+    |
+107 |     sqlx::query!(r#"DELETE FROM sessions WHERE id = $1"#, token)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this error originates in the macro `$crate::sqlx_macros::expand_query` which comes from the expansion of the macro `sqlx::query` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unused import: `middleware::AuthMiddleware`
+ --> src/auth/mod.rs:7:9
+  |
+7 | pub use middleware::AuthMiddleware;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `backend` (bin "backend") generated 1 warning
+error: could not compile `backend` (bin "backend") due to 5 previous errors; 1 warning emitted
