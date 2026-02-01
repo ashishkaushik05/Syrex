@@ -1,0 +1,125 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO products (\n            id, name, category, description, base_price, tax_percentage,\n            threshold, warning_percentage, danger_percentage, brand_name,\n            dimensions, filled_weight, warranty_months, grace_months\n        )\n        VALUES (\n            $1, $2, $3, $4, $5, $6,\n            $7, $8, $9, $10,\n            $11, $12, $13, $14\n        )\n        RETURNING\n            id as \"id: ProductId\",\n            name,\n            category as \"category: ProductCategory\",\n            description,\n            base_price,\n            tax_percentage,\n            threshold,\n            warning_percentage,\n            danger_percentage,\n            brand_name,\n            dimensions,\n            filled_weight,\n            warranty_months,\n            grace_months,\n            created_at,\n            updated_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ProductId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "category: ProductCategory",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "base_price",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 5,
+        "name": "tax_percentage",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 6,
+        "name": "threshold",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "warning_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "danger_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "brand_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "dimensions",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "filled_weight",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 12,
+        "name": "warranty_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 13,
+        "name": "grace_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 14,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 15,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Numeric",
+        "Numeric",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text",
+        "Numeric",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "aeb9cf4b8c3db005a94d457daa0d9e03d10f5b9e9fc850bd798ed0f0e47b8358"
+}

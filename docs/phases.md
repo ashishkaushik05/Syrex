@@ -1,388 +1,310 @@
-
-
-# 📘 SYREX — Development Phases
+# 📘 SYREX — Development Phases (Domain-First Architecture)
 
 ## Purpose
 
-This document defines the step-by-step development plan for Syrex.
+This document defines the **exact build order** for Syrex.
 
-Goals:
+This is **not feature order**.
+This is **dependency order**.
 
-* avoid overwhelm
-* ship incrementally
-* keep system always runnable
-* validate each layer before adding complexity
-* test after every phase
+We always build:
 
-After each phase:
+Infrastructure → Domain → Security → Engine → Business Flows → UI
+
+This prevents:
+
+* rewrites
+* schema churn
+* broken invariants
+* tech debt
+
+---
+
+## Core Rules
+
+After **every phase**:
 
 1. server compiles
 2. tests pass
-3. minimal API works
-4. manual verification via Postman
+3. migrations run
+4. minimal API works
+5. manual Postman verification
+6. commit + tag
 
-Never start next phase until current one is stable.
+Never continue with broken builds.
+
+Never skip phases.
+
+Correctness > speed.
 
 ---
 
 ---
 
-# Phase 0 — Repo & Foundation
+# ✅ Phase 0 — Repo & Foundation
 
-### Goal
+## Goal
 
-Prepare structure only.
+Project structure only.
 
-### Tasks
+## Tasks
 
-* [x] create monorepo layout
-* [x] backend folder
-* [x] Rust project init
-* [x] add docs
-* [x] add .agent skills
-* [x] basic config system
+* monorepo layout
+* backend folder
+* Rust project init
+* docs
+* .agent skills
+* config system
 
-> **Status**: ✅ Completed.
-> Monorepo established, backend scaffolding initialized, and basic configuration system verified.
+## Result
 
-### Result
-
-* project compiles
+* server compiles
 * empty server runs
 
 ---
 
 ---
 
-# Phase 1 — Server Skeleton
+# ✅ Phase 1 — Server Skeleton
 
-### Goal
+## Goal
 
-Minimal HTTP server running.
+Minimal HTTP server.
 
-### Tasks
+## Tasks
 
-* [x] setup Actix Web
-* [x] health route `/health`
-* [x] config loader
-* [x] logging
+* Actix Web setup
+* `/health`
+* config loader
+* structured logging
 
-> **Status**: ✅ Completed.
-> Actix Web server running with structured logging and environment-based configuration. Health check verified.
-
-### Result
+## Result
 
 * server boots
-* `/health` returns OK
-
-### Tests
-
-* health endpoint test
+* health endpoint OK
 
 ---
 
 ---
 
-# Phase 2 — Database Foundation
+# ✅ Phase 2 — Database Foundation
 
-### Goal
+## Goal
 
-Database connectivity only.
+Connectivity only.
 
-### Tasks
+## Tasks
 
-* [x] integrate PostgreSQL
-* [x] setup SQLx
-* [x] connection pool
-* [x] migrations system
+* PostgreSQL
+* SQLx
+* pool
+* migrations infra
 
-> **Status**: ✅ Completed.
-> PostgreSQL connected via SQLx pool. Migrations infrastructure in place and initial migrations successfully run.
-
-### Result
+## Result
 
 * DB connects
-* migration runs
-
-### Tests
-
-* DB connection test
+* migrations run
 
 ---
 
 ---
 
-# Phase 3 — Auth Core (Identity Only)
+# ✅ Phase 3 — Auth Core (Identity Only)
 
-### Goal
+## Goal
 
-Basic login system.
+Authentication only.
 
-### Tasks
+⚠️ No business logic allowed.
 
-* [x] users table
-* [x] password hashing
-* [x] login endpoint
-* [x] session creation
-* [x] session middleware
+## Tasks
 
-> **Status**: ✅ Completed.
-> Secure login flow implemented with Argon2 hashing and cookie-based session management. Middleware injects Identity.
+* users table
+* Argon2 hashing
+* login endpoint
+* session creation
+* cookie middleware
 
-### Result
+## Result
 
 * login works
-* session cookie works
-
-### Tests
-
-* login success/failure
-* session validation
+* session works
 
 ---
 
 ---
 
-# Phase 4 — Users & Profiles
+# ✅ Phase 4 — Users & Profiles
 
-### Goal
+## Goal
 
 User management.
 
-### Tasks
+## Tasks
 
-* [x] profile model
-* [x] CRUD APIs
-* [x] admin creates users
+* profile model
+* CRUD
+* admin creates users
 
-> **Status**: ✅ Completed.
-> User profile management (get/update) implemented. Registration flow enabled.
+## Result
 
-### Result
-
-* create/update users
-
-### Tests
-
-* user CRUD tests
+* users manageable
 
 ---
 
 ---
 
-# Phase 5 — Session Hardening
+# ✅ Phase 5 — Session Hardening
 
-### Goal
+## Goal
 
-Secure session lifecycle and cookie management.
+Secure lifecycle.
 
-### Tasks
+## Tasks
 
-* [x] session rotation (prevent fixation)
-* [x] cleanup expired sessions task
-* [x] harden cookies (HttpOnly, SameSite)
-* [x] strict middleware separation
-* [x] db indexes for sessions
+* session rotation
+* cleanup expired sessions
+* HttpOnly cookies
+* SameSite cookies
+* DB indexes
 
-> **Status**: ✅ Completed.
-> Session hardening applied: strict rotation on login, background cleanup, and secure cookie attributes.
+## Result
 
----
-
----
-
-# Phase 6 — Organization Structure
-
-### Goal
-
-Hierarchy only.
-
-### Tasks
-
-* [ ] nodes
-* [ ] parent-child tree
-* [ ] assignments
-
-### Result
-
-* org tree exists
-
-### Tests
-
-* create hierarchy
-* assign users
+* sessions secure
+* no fixation
+* cleanup safe
 
 ---
 
 ---
 
-# Phase 7 — IAM Core
+# 🟢 DOMAIN FOUNDATION STARTS HERE
 
-### Goal
+From now on:
 
-Authorization engine.
+NO auth work
+NO workflows
+NO fancy systems
 
-### Tasks
-
-* [ ] permissions registry
-* [ ] node permissions
-* [ ] effective permissions
-* [ ] `can(actor, action, target)`
-
-### Result
-
-* permission checks work
-
-### Tests
-
-* allow/deny tests
+Only **pure business modeling**
 
 ---
 
 ---
 
-# Phase 8 — Audit Log
+# Phase 6 — Metadata Layer (Enums & Shared Types)
 
-### Goal
+## Goal
 
-Immutable logging.
+Single source of truth for all enums and domain types.
 
-### Tasks
+## Tasks
 
-* [ ] append-only events
-* [ ] audit service
-* [ ] middleware logging
+Create:
 
-### Result
+```
+src/business/metadata.rs
+```
 
-* every action logged
+Define:
 
-### Tests
+* ClaimStatus
+* RequestType
+* OutletType
+* UserRole
+* BatteryStage
+* WarrantySettlementType
+* AssetLifecycle
+* InventoryMovementType
+* ProductCategory
+* PaymentType
+* Region
+* ID newtypes
 
-* audit entries verified
+## Result
 
----
+All business constants centralized.
 
----
+## Tests
 
-# Phase 9 — Workflow Engine (Core)
-
-### Goal
-
-Generic workflow engine only.
-
-### Tasks
-
-* [ ] work item model
-* [ ] states
-* [ ] transitions
-* [ ] guards
-* [ ] transition validation
-* [ ] versioning
-
-### Result
-
-* generic work moves through states
-
-### Tests
-
-* valid transitions pass
-* invalid fail
+* compile only
 
 ---
 
 ---
 
-# Phase 10 — Workflow + IAM Integration
+# Phase 7 — Product Catalog (SKUs)
 
-### Goal
+## Goal
 
-Secure transitions.
+Define products only (templates, not physical units).
 
-### Tasks
+## Tasks
 
-* [ ] permission checks inside engine
-* [ ] actor-based validation
+* product model
+* warranty policy fields
+* pricing fields
+* dimensions
+* CRUD APIs
 
-### Result
+## Result
 
-* only allowed actors can transition
+Products exist.
 
-### Tests
+## Tests
 
-* unauthorized transitions blocked
-
----
-
----
-
-# Phase 11 — Warranty Flow (First Real Use Case)
-
-### Goal
-
-First business workflow.
-
-### Tasks
-
-* [ ] warranty flow definition
-* [ ] states
-* [ ] guards
-* [ ] metadata
-
-### Result
-
-* warranty ticket lifecycle works
-
-### Tests
-
-* full lifecycle test
+* product CRUD
 
 ---
 
 ---
 
-# Phase 12 — Evidence & Attachments
+# Phase 8 — Asset System (Serialized Units)
 
-### Goal
+## Goal
 
-File support.
+Track physical batteries.
 
-### Tasks
+## Tasks
 
-* [ ] integrate MinIO
-* [ ] presigned uploads
-* [ ] metadata storage
+* asset model
+* serial key unique constraint
+* link → product
+* lifecycle status
 
-### Result
+## Result
 
-* upload images/tests
+Each battery tracked independently.
 
-### Tests
+## Tests
 
-* upload/download works
+* uniqueness invariant
 
 ---
 
 ---
 
-# Phase 13 — Assets (Inventory Foundation)
+# Phase 9 — Inventory Ledger
 
-### Goal
+## Goal
 
-Asset tracking.
+Correct stock accounting.
 
-### Tasks
+Ledger only.
+No counters.
 
-* [ ] products
-* [ ] serials
-* [ ] ownership
-* [ ] ledger
+## Tasks
 
-### Result
+* inventory movement table
+* IN / OUT / RETURN / REPLACEMENT
+* ownership/location tracking
+* append-only ledger
 
-* assets tracked safely
+## Result
 
-### Tests
+Inventory mathematically correct.
+
+## Tests
 
 * ownership invariants
 
@@ -390,148 +312,299 @@ Asset tracking.
 
 ---
 
-# Phase 14 — Reporting Basics
+# Phase 10 — Outlet / Distributor Management
 
-### Goal
+## Goal
 
-Read-only analytics.
+Business partners.
 
-### Tasks
+## Tasks
 
-* [ ] simple queries
-* [ ] reports endpoints
+* outlet model
+* legal info
+* GST / PAN / Aadhaar
+* bank details
+* hierarchy (distributor → dealer)
+* CRUD APIs
 
-### Result
+## Result
 
-* basic dashboards possible
+Outlets own inventory.
 
-### Tests
+## Tests
 
-* report correctness
-
----
-
----
-
-# Phase 15 — API Hardening
-
-### Goal
-
-Security & stability.
-
-### Tasks
-
-* [ ] rate limits
-* [ ] validation
-* [ ] input sanitation
-* [ ] better errors
-
-### Result
-
-* production-safe API
+* outlet CRUD
 
 ---
 
 ---
 
-# Phase 16 — Mobile (Expo) Skeleton
+# Phase 11 — Customer Complaint System
 
-### Goal
+## Goal
 
-Field app base.
+Customer issue intake.
 
-### Tasks
+## Tasks
 
-* [ ] Expo init
-* [ ] login screen
-* [ ] fetch tickets
+* complaint model
+* customer details
+* assigned ASI
+* assigned engineer
+* serial linkage
+* description
+* request type
 
-### Result
+## Result
 
-* mobile connects
+Complaints tracked.
+
+## Tests
+
+* complaint lifecycle
 
 ---
 
 ---
 
-# Phase 17 — Web Dashboard (Vite)
+# 🟡 SECURITY & GOVERNANCE
 
-### Goal
+Now that data exists, secure it.
+
+---
+
+---
+
+# Phase 12 — Organization Structure
+
+## Goal
+
+Hierarchy only.
+
+## Tasks
+
+* org nodes
+* parent-child tree
+* user assignments
+
+---
+
+---
+
+# Phase 13 — IAM Core
+
+## Goal
+
+Authorization.
+
+## Tasks
+
+* permission registry
+* effective permissions
+* `can(actor, action, target)`
+
+---
+
+---
+
+# Phase 14 — Audit Log
+
+## Goal
+
+Immutable events.
+
+## Tasks
+
+* append-only audit table
+* middleware logging
+* transition logging
+
+---
+
+---
+
+# 🔵 WORKFLOW ENGINE
+
+Now orchestration.
+
+---
+
+---
+
+# Phase 15 — Workflow Engine (Generic)
+
+## Goal
+
+Reusable workflow system.
+
+## Tasks
+
+* states
+* transitions
+* guards
+* validation
+* versioning
+
+## Result
+
+Generic engine operational.
+
+---
+
+---
+
+# Phase 16 — Workflow + IAM Integration
+
+## Goal
+
+Secure transitions.
+
+## Tasks
+
+* permission checks inside engine
+
+---
+
+---
+
+# 🟣 BUSINESS AUTOMATION
+
+Now we finally implement real flows.
+
+---
+
+---
+
+# Phase 17 — Warranty Flow
+
+## Goal
+
+Complete warranty lifecycle.
+
+## Tasks
+
+* warranty model
+* all metadata fields
+* battery test results
+* HRD tests
+* activity timeline
+* workflow states
+* linkage: asset + outlet + complaint
+
+## Result
+
+Warranty system works end-to-end.
+
+---
+
+---
+
+# Phase 18 — Evidence & Attachments
+
+## Goal
+
+Files.
+
+## Tasks
+
+* MinIO
+* presigned uploads
+* metadata storage
+
+---
+
+---
+
+# Phase 19 — Reporting & Analytics
+
+## Goal
+
+Read-only dashboards.
+
+## Tasks
+
+* aggregate queries
+* reporting endpoints
+
+---
+
+---
+
+# Phase 20 — API Hardening
+
+## Goal
+
+Production safety.
+
+## Tasks
+
+* validation
+* rate limits
+* sanitization
+* error normalization
+
+---
+
+---
+
+# Phase 21 — Mobile (Expo)
+
+## Goal
+
+Field app.
+
+---
+
+---
+
+# Phase 22 — Web Dashboard (Vite)
+
+## Goal
 
 Admin UI.
 
-### Tasks
+---
 
-* [ ] Vite + React
-* [ ] basic dashboard
-* [ ] CRUD screens
+---
 
-### Result
+# Phase 23 — Integration Testing
 
-* web admin usable
+## Goal
+
+Full system tests.
 
 ---
 
 ---
 
-# Phase 18 — Integration Testing
+# Phase 24 — Production Readiness
 
-### Goal
+## Goal
 
-System-wide validation.
+Deployment.
 
-### Tasks
+## Tasks
 
-* [ ] end-to-end flows
-* [ ] warranty scenario tests
-* [ ] permission tests
-
-### Result
-
-* full flow verified
+* Docker
+* backups
+* monitoring
+* logs
 
 ---
 
 ---
 
-# Phase 19 — Production Readiness
+# Phase 25 — Refactor & Polish
 
-### Goal
+## Goal
 
-Deployment ready.
+Clean & stable v1.
 
-### Tasks
+## Tasks
 
-* [ ] Docker
-* [ ] environment configs
-* [ ] backups
-* [ ] logs
-* [ ] monitoring
-
-### Result
-
-* deployable system
-
----
-
----
-
-# Phase 20 — Polish & Refactor
-
-### Goal
-
-Clean code.
-
-### Tasks
-
-* [ ] refactor modules
-* [ ] remove hacks
-* [ ] improve types
-* [ ] performance tuning
-
-### Result
-
-* stable v1 release
+* remove hacks
+* tighten types
+* performance tuning
 
 ---
 
@@ -539,11 +612,9 @@ Clean code.
 
 # Development Rule
 
-Never skip phases.
+Finish → test → commit → tag
 
-Finish → test → commit → tag.
+Always.
 
-Only then move forward.
-
-
+No shortcuts.
 

@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id as \"id: AssetId\",\n            product_id as \"product_id: ProductId\",\n            serial_number,\n            status as \"status: AssetStatus\",\n            condition as \"condition: AssetCondition\",\n            current_outlet_id as \"current_outlet_id: OutletId\",\n            manufactured_at,\n            created_at,\n            updated_at\n        FROM assets\n        WHERE serial_number = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: AssetId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id: ProductId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "serial_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status: AssetStatus",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "condition: AssetCondition",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "current_outlet_id: OutletId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "manufactured_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "db1b206c5a8f70308c6c6d9d255d9fa2efe72c9643c966788f3fa73c2c297ada"
+}

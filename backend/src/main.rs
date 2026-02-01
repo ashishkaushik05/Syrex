@@ -3,8 +3,11 @@ use tracing::info;
 
 mod api;
 mod auth; // Internal auth module
+pub mod business;
+pub mod catalog;
 mod config;
 mod db;
+pub mod inventory;
 mod observability;
 
 #[tokio::main]

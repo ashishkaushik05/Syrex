@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id as \"id: ProductId\",\n            name,\n            category as \"category: ProductCategory\",\n            description,\n            base_price,\n            tax_percentage,\n            threshold,\n            warning_percentage,\n            danger_percentage,\n            brand_name,\n            dimensions,\n            filled_weight,\n            warranty_months,\n            grace_months,\n            created_at,\n            updated_at\n        FROM products\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ProductId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "category: ProductCategory",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "base_price",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 5,
+        "name": "tax_percentage",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 6,
+        "name": "threshold",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "warning_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "danger_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "brand_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "dimensions",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "filled_weight",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 12,
+        "name": "warranty_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 13,
+        "name": "grace_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 14,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 15,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6d0301fb7bb1f1a24be8e98c941fa116c82bf1a7e0c6e4ad26b6b5b8b970b9ac"
+}

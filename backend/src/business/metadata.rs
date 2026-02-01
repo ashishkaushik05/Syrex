@@ -1,28 +1,67 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+// Macro to implement sqlx traits for Enums stored as TEXT (via Serde)
+macro_rules! impl_sqlx_enum_as_text {
+    ($t:ty) => {
+        impl sqlx::Type<sqlx::Postgres> for $t {
+            fn type_info() -> sqlx::postgres::PgTypeInfo {
+                <String as sqlx::Type<sqlx::Postgres>>::type_info()
+            }
+        }
+
+        impl<'q> sqlx::Encode<'q, sqlx::Postgres> for $t {
+            fn encode_by_ref(
+                &self,
+                buf: &mut sqlx::postgres::PgArgumentBuffer,
+            ) -> Result<sqlx::encode::IsNull, Box<dyn std::error::Error + Send + Sync + 'static>>
+            {
+                let s = serde_json::to_string(self)
+                    .map_err(|e| Box::new(e) as Box<dyn std::error::Error + Send + Sync>)?;
+                let s = s.trim_matches('"');
+                <String as sqlx::Encode<sqlx::Postgres>>::encode_by_ref(&s.to_string(), buf)
+            }
+        }
+
+        impl<'r> sqlx::Decode<'r, sqlx::Postgres> for $t {
+            fn decode(
+                value: sqlx::postgres::PgValueRef<'r>,
+            ) -> Result<Self, Box<dyn std::error::Error + 'static + Send + Sync>> {
+                let s: String = <String as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
+                let s = format!("\"{}\"", s);
+                Ok(serde_json::from_str(&s)?)
+            }
+        }
+    };
+}
+
 // -----------------------------------------------------------------------------
 // Newtype IDs (Type Safety)
 // -----------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct UserId(pub Uuid);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct OutletId(pub Uuid);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct ProductId(pub Uuid);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct ClaimId(pub Uuid);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct AssetId(pub Uuid);
 
 // -----------------------------------------------------------------------------
@@ -40,6 +79,7 @@ pub enum UserRole {
     Sales,
     Customer,
 }
+impl_sqlx_enum_as_text!(UserRole);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -50,6 +90,7 @@ pub enum Department {
     Finance,
     Executive,
 }
+impl_sqlx_enum_as_text!(Department);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -61,6 +102,7 @@ pub enum Designation {
     Technician,
     SupportStaff,
 }
+impl_sqlx_enum_as_text!(Designation);
 
 // -----------------------------------------------------------------------------
 // Organization Enums
@@ -75,6 +117,7 @@ pub enum Region {
     West,
     Central,
 }
+impl_sqlx_enum_as_text!(Region);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -84,6 +127,7 @@ pub enum NodeType {
     Territory,
     Branch,
 }
+impl_sqlx_enum_as_text!(NodeType);
 
 // -----------------------------------------------------------------------------
 // Outlet Enums
@@ -96,6 +140,7 @@ pub enum OutletType {
     Dealer,
     ExclusiveStore,
 }
+impl_sqlx_enum_as_text!(OutletType);
 
 // -----------------------------------------------------------------------------
 // Product Enums
@@ -113,6 +158,7 @@ pub enum ProductCategory {
     LithiumBattery,
     LithiumEss,
 }
+impl_sqlx_enum_as_text!(ProductCategory);
 
 // -----------------------------------------------------------------------------
 // Inventory Enums
@@ -130,6 +176,7 @@ pub enum AssetStatus {
     UnderService,
     Scrapped,
 }
+impl_sqlx_enum_as_text!(AssetStatus);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -140,6 +187,7 @@ pub enum InventoryMovementType {
     Replacement,
     Adjustment,
 }
+impl_sqlx_enum_as_text!(InventoryMovementType);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -150,6 +198,7 @@ pub enum AssetCondition {
     Damaged,
     Repaired,
 }
+impl_sqlx_enum_as_text!(AssetCondition);
 
 // -----------------------------------------------------------------------------
 // Warranty Enums
@@ -169,6 +218,7 @@ pub enum ClaimStatus {
     Settled,
     Closed,
 }
+impl_sqlx_enum_as_text!(ClaimStatus);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -178,6 +228,7 @@ pub enum WarrantySettlementType {
     Reject,
     ProRata,
 }
+impl_sqlx_enum_as_text!(WarrantySettlementType);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -187,6 +238,7 @@ pub enum RequestType {
     DeadOnArrival,
     TransitDamage,
 }
+impl_sqlx_enum_as_text!(RequestType);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -198,6 +250,7 @@ pub enum FailureCause {
     DeepDischarge,
     Other,
 }
+impl_sqlx_enum_as_text!(FailureCause);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -208,6 +261,7 @@ pub enum BatteryStage {
     HrdTest,
     FinalObservation,
 }
+impl_sqlx_enum_as_text!(BatteryStage);
 
 // -----------------------------------------------------------------------------
 // Workflow Enums
@@ -224,3 +278,4 @@ pub enum WorkItemStatus {
     Completed,
     Cancelled,
 }
+impl_sqlx_enum_as_text!(WorkItemStatus);

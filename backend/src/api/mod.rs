@@ -16,4 +16,10 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                     .route("/me", web::patch().to(crate::auth::handlers::update_me)),
             ),
     );
+
+    cfg.service(
+        web::scope("/api/v1")
+            .configure(crate::catalog::api::configure)
+            .configure(crate::inventory::api::configure),
+    );
 }
