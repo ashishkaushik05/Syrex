@@ -1,8 +1,8 @@
 use super::models::{AssignEngineerRequest, CreateComplaintRequest, ListComplaintsQuery};
 use super::service;
 use crate::auth::errors::AuthError;
-use crate::business::metadata::ComplaintId;
-use actix_web::{HttpResponse, Responder, web};
+use crate::business::metadata::{ComplaintId, UserId};
+use actix_web::{HttpMessage, HttpRequest, HttpResponse, Responder, web};
 use sqlx::PgPool;
 
 /// Purpose: Create a new complaint
@@ -81,10 +81,17 @@ pub async fn assign_engineer(
 /// Output: HTTP 200 with updated complaint
 /// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
 pub async fn resolve_complaint(
+    req: HttpRequest,
     pool: web::Data<PgPool>,
     id: web::Path<ComplaintId>,
 ) -> Result<impl Responder, AuthError> {
-    let complaint = service::resolve_complaint(&pool, id.into_inner())
+    let identity = req
+        .extensions()
+        .get::<crate::auth::models::Identity>()
+        .cloned();
+    let user_id = identity.map(|id| UserId(id.user_id));
+
+    let complaint = service::resolve_complaint(&pool, id.into_inner(), user_id)
         .await
         .map_err(|e| -> AuthError { e.into() })?;
 

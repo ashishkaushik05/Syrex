@@ -1,7 +1,6 @@
 use super::models::{CreateProductRequest, Product};
 use crate::business::metadata::{ProductCategory, ProductId};
 use sqlx::PgPool;
-use uuid::Uuid;
 
 pub async fn create_product(
     pool: &PgPool,

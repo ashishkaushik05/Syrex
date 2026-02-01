@@ -2,6 +2,7 @@ use actix_web::{App, HttpServer, web};
 use tracing::info;
 
 mod api;
+pub mod audit;
 mod auth; // Internal auth module
 pub mod business;
 pub mod catalog;

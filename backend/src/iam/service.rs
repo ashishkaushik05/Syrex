@@ -49,14 +49,33 @@ pub async fn assign_role(
     user_id: UserId,
     org_id: OrganizationId,
     role_id: RoleId,
+    operator_id: Option<UserId>,
 ) -> Result<UserRoleAssignment, IamError> {
     // Ideally we should check if user and org exist, but FK constraints handle safety.
     // For better error messages, we could check, but let's trust the DB for now to keep it minimal and pure.
     // If user/org doesn't exist, we'll get a ForeignKeyViolation.
 
-    repo::assign_role_to_user(pool, role_id, user_id, org_id)
+    let assignment = repo::assign_role_to_user(pool, role_id, user_id, org_id)
         .await
-        .map_err(IamError::Database)
+        .map_err(IamError::Database)?;
+
+    // Audit
+    if let Err(e) = crate::audit::record(
+        pool,
+        operator_id,
+        Some(org_id),
+        crate::business::metadata::AuditEntityType::User,
+        user_id.0,
+        "role_assigned",
+        None::<&UserRoleAssignment>, // No old data
+        Some(&assignment),           // details of assignment
+    )
+    .await
+    {
+        return Err(IamError::Database(e));
+    }
+
+    Ok(assignment)
 }
 
 /// Helper to attach permission to role by key/name (for seeding/admin convenience)

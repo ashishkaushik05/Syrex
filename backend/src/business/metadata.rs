@@ -91,9 +91,28 @@ pub struct PermissionId(pub Uuid);
 #[sqlx(transparent)]
 pub struct RoleId(pub Uuid);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct AuditId(pub Uuid);
+
 // -----------------------------------------------------------------------------
 // Identity Enums
 // -----------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AuditEntityType {
+    User,
+    Organization,
+    Product,
+    Asset,
+    Outlet,
+    Complaint,
+    Warranty,
+    Role,
+}
+impl_sqlx_enum_as_text!(AuditEntityType);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

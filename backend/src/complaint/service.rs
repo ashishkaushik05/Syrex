@@ -1,7 +1,10 @@
 use super::errors::ComplaintError;
 use super::models::{AssignEngineerRequest, Complaint, CreateComplaintRequest};
 use super::repo;
-use crate::business::metadata::{AssetId, AssetStatus, ComplaintId, ComplaintStatus, OutletId};
+use crate::audit;
+use crate::business::metadata::{
+    AssetId, AssetStatus, AuditEntityType, ComplaintId, ComplaintStatus, OutletId, UserId,
+};
 use crate::inventory::repo as inventory_repo;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -108,15 +111,17 @@ pub async fn assign_engineer(
 }
 
 /// Purpose: Resolve complaint
-/// Inputs: pool, id
+/// Inputs: pool, id, operator_id
 /// Output: Updated complaint
 /// Errors: NotFound, InvalidTransition, Database
 /// Business Rules:
 /// - Only Assigned or Investigating complaints can be resolved
 /// - Transitions to Resolved status
+/// - Audits the action
 pub async fn resolve_complaint(
     pool: &PgPool,
     id: ComplaintId,
+    operator_id: Option<UserId>,
 ) -> Result<Complaint, ComplaintError> {
     // Get current complaint
     let complaint = repo::get_complaint(pool, id)
@@ -136,8 +141,40 @@ pub async fn resolve_complaint(
         }
     }
 
+    // Keep old state for audit
+    let old_complaint = complaint.clone();
+
     // Update to Resolved status
-    Ok(repo::update_status(pool, id, ComplaintStatus::Resolved).await?)
+    let new_complaint = repo::update_status(pool, id, ComplaintStatus::Resolved).await?;
+
+    // Audit
+    if let Err(e) = audit::record(
+        pool,
+        operator_id,
+        new_complaint
+            .outlet_id
+            .map(|id| crate::business::metadata::OrganizationId(id.0)), // OutletId is OrganizationId essentially? No, distinct types.
+        // Wait. OutletId and OrganizationId are different newtypes.
+        // Audit log expects OrganizationId.
+        // Is Outlet an Organization? Yes, OrganizationType::Outlet.
+        // So OutletId(Uuid) corresponds to OrganizationId(Uuid).
+        // I need to cast it.
+        // But `outlet_id` in `new_complaint` is `Option<OutletId>`.
+        // metadata.rs: `pub struct OutletId(pub Uuid);`
+        // metadata.rs: `pub struct OrganizationId(pub Uuid);`
+        // So `id.0` gives Uuid. Wrap in `OrganizationId`.
+        AuditEntityType::Complaint,
+        new_complaint.id.0,
+        "resolved",
+        Some(&old_complaint),
+        Some(&new_complaint),
+    )
+    .await
+    {
+        return Err(ComplaintError::Database(e));
+    }
+
+    Ok(new_complaint)
 }
 
 /// Purpose: Reject complaint
