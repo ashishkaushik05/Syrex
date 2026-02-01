@@ -35,12 +35,15 @@ Prepare structure only.
 
 ### Tasks
 
-* create monorepo layout
-* backend folder
-* Rust project init
-* add docs
-* add .agent skills
-* basic config system
+* [x] create monorepo layout
+* [x] backend folder
+* [x] Rust project init
+* [x] add docs
+* [x] add .agent skills
+* [x] basic config system
+
+> **Status**: ✅ Completed.
+> Monorepo established, backend scaffolding initialized, and basic configuration system verified.
 
 ### Result
 
@@ -59,10 +62,13 @@ Minimal HTTP server running.
 
 ### Tasks
 
-* setup Actix Web
-* health route `/health`
-* config loader
-* logging
+* [x] setup Actix Web
+* [x] health route `/health`
+* [x] config loader
+* [x] logging
+
+> **Status**: ✅ Completed.
+> Actix Web server running with structured logging and environment-based configuration. Health check verified.
 
 ### Result
 
@@ -85,10 +91,13 @@ Database connectivity only.
 
 ### Tasks
 
-* integrate PostgreSQL
-* setup SQLx
-* connection pool
-* migrations system
+* [x] integrate PostgreSQL
+* [x] setup SQLx
+* [x] connection pool
+* [x] migrations system
+
+> **Status**: ✅ Completed.
+> PostgreSQL connected via SQLx pool. Migrations infrastructure in place and initial migrations successfully run.
 
 ### Result
 
@@ -111,11 +120,14 @@ Basic login system.
 
 ### Tasks
 
-* users table
-* password hashing
-* login endpoint
-* session creation
-* session middleware
+* [x] users table
+* [x] password hashing
+* [x] login endpoint
+* [x] session creation
+* [x] session middleware
+
+> **Status**: ✅ Completed.
+> Secure login flow implemented with Argon2 hashing and cookie-based session management. Middleware injects Identity.
 
 ### Result
 
@@ -139,9 +151,12 @@ User management.
 
 ### Tasks
 
-* profile model
-* CRUD APIs
-* admin creates users
+* [x] profile model
+* [x] CRUD APIs
+* [x] admin creates users
+
+> **Status**: ✅ Completed.
+> User profile management (get/update) implemented. Registration flow enabled.
 
 ### Result
 
@@ -155,7 +170,28 @@ User management.
 
 ---
 
-# Phase 5 — Organization Structure
+# Phase 5 — Session Hardening
+
+### Goal
+
+Secure session lifecycle and cookie management.
+
+### Tasks
+
+* [x] session rotation (prevent fixation)
+* [x] cleanup expired sessions task
+* [x] harden cookies (HttpOnly, SameSite)
+* [x] strict middleware separation
+* [x] db indexes for sessions
+
+> **Status**: ✅ Completed.
+> Session hardening applied: strict rotation on login, background cleanup, and secure cookie attributes.
+
+---
+
+---
+
+# Phase 6 — Organization Structure
 
 ### Goal
 
@@ -163,9 +199,9 @@ Hierarchy only.
 
 ### Tasks
 
-* nodes
-* parent-child tree
-* assignments
+* [ ] nodes
+* [ ] parent-child tree
+* [ ] assignments
 
 ### Result
 
@@ -180,7 +216,7 @@ Hierarchy only.
 
 ---
 
-# Phase 6 — IAM Core
+# Phase 7 — IAM Core
 
 ### Goal
 
@@ -188,10 +224,10 @@ Authorization engine.
 
 ### Tasks
 
-* permissions registry
-* node permissions
-* effective permissions
-* `can(actor, action, target)`
+* [ ] permissions registry
+* [ ] node permissions
+* [ ] effective permissions
+* [ ] `can(actor, action, target)`
 
 ### Result
 
@@ -205,7 +241,7 @@ Authorization engine.
 
 ---
 
-# Phase 7 — Audit Log
+# Phase 8 — Audit Log
 
 ### Goal
 
@@ -213,9 +249,9 @@ Immutable logging.
 
 ### Tasks
 
-* append-only events
-* audit service
-* middleware logging
+* [ ] append-only events
+* [ ] audit service
+* [ ] middleware logging
 
 ### Result
 
@@ -229,7 +265,7 @@ Immutable logging.
 
 ---
 
-# Phase 8 — Workflow Engine (Core)
+# Phase 9 — Workflow Engine (Core)
 
 ### Goal
 
@@ -237,12 +273,12 @@ Generic workflow engine only.
 
 ### Tasks
 
-* work item model
-* states
-* transitions
-* guards
-* transition validation
-* versioning
+* [ ] work item model
+* [ ] states
+* [ ] transitions
+* [ ] guards
+* [ ] transition validation
+* [ ] versioning
 
 ### Result
 
@@ -257,7 +293,7 @@ Generic workflow engine only.
 
 ---
 
-# Phase 9 — Workflow + IAM Integration
+# Phase 10 — Workflow + IAM Integration
 
 ### Goal
 
@@ -265,8 +301,8 @@ Secure transitions.
 
 ### Tasks
 
-* permission checks inside engine
-* actor-based validation
+* [ ] permission checks inside engine
+* [ ] actor-based validation
 
 ### Result
 
@@ -280,7 +316,7 @@ Secure transitions.
 
 ---
 
-# Phase 10 — Warranty Flow (First Real Use Case)
+# Phase 11 — Warranty Flow (First Real Use Case)
 
 ### Goal
 
@@ -288,10 +324,10 @@ First business workflow.
 
 ### Tasks
 
-* warranty flow definition
-* states
-* guards
-* metadata
+* [ ] warranty flow definition
+* [ ] states
+* [ ] guards
+* [ ] metadata
 
 ### Result
 
@@ -305,7 +341,7 @@ First business workflow.
 
 ---
 
-# Phase 11 — Evidence & Attachments
+# Phase 12 — Evidence & Attachments
 
 ### Goal
 
@@ -313,9 +349,9 @@ File support.
 
 ### Tasks
 
-* integrate MinIO
-* presigned uploads
-* metadata storage
+* [ ] integrate MinIO
+* [ ] presigned uploads
+* [ ] metadata storage
 
 ### Result
 
@@ -329,7 +365,7 @@ File support.
 
 ---
 
-# Phase 12 — Assets (Inventory Foundation)
+# Phase 13 — Assets (Inventory Foundation)
 
 ### Goal
 
@@ -337,10 +373,10 @@ Asset tracking.
 
 ### Tasks
 
-* products
-* serials
-* ownership
-* ledger
+* [ ] products
+* [ ] serials
+* [ ] ownership
+* [ ] ledger
 
 ### Result
 
@@ -354,7 +390,7 @@ Asset tracking.
 
 ---
 
-# Phase 13 — Reporting Basics
+# Phase 14 — Reporting Basics
 
 ### Goal
 
@@ -362,8 +398,8 @@ Read-only analytics.
 
 ### Tasks
 
-* simple queries
-* reports endpoints
+* [ ] simple queries
+* [ ] reports endpoints
 
 ### Result
 
@@ -377,7 +413,7 @@ Read-only analytics.
 
 ---
 
-# Phase 14 — API Hardening
+# Phase 15 — API Hardening
 
 ### Goal
 
@@ -385,10 +421,10 @@ Security & stability.
 
 ### Tasks
 
-* rate limits
-* validation
-* input sanitation
-* better errors
+* [ ] rate limits
+* [ ] validation
+* [ ] input sanitation
+* [ ] better errors
 
 ### Result
 
@@ -398,7 +434,7 @@ Security & stability.
 
 ---
 
-# Phase 15 — Mobile (Expo) Skeleton
+# Phase 16 — Mobile (Expo) Skeleton
 
 ### Goal
 
@@ -406,9 +442,9 @@ Field app base.
 
 ### Tasks
 
-* Expo init
-* login screen
-* fetch tickets
+* [ ] Expo init
+* [ ] login screen
+* [ ] fetch tickets
 
 ### Result
 
@@ -418,7 +454,7 @@ Field app base.
 
 ---
 
-# Phase 16 — Web Dashboard (Vite)
+# Phase 17 — Web Dashboard (Vite)
 
 ### Goal
 
@@ -426,9 +462,9 @@ Admin UI.
 
 ### Tasks
 
-* Vite + React
-* basic dashboard
-* CRUD screens
+* [ ] Vite + React
+* [ ] basic dashboard
+* [ ] CRUD screens
 
 ### Result
 
@@ -438,7 +474,7 @@ Admin UI.
 
 ---
 
-# Phase 17 — Integration Testing
+# Phase 18 — Integration Testing
 
 ### Goal
 
@@ -446,9 +482,9 @@ System-wide validation.
 
 ### Tasks
 
-* end-to-end flows
-* warranty scenario tests
-* permission tests
+* [ ] end-to-end flows
+* [ ] warranty scenario tests
+* [ ] permission tests
 
 ### Result
 
@@ -458,7 +494,7 @@ System-wide validation.
 
 ---
 
-# Phase 18 — Production Readiness
+# Phase 19 — Production Readiness
 
 ### Goal
 
@@ -466,11 +502,11 @@ Deployment ready.
 
 ### Tasks
 
-* Docker
-* environment configs
-* backups
-* logs
-* monitoring
+* [ ] Docker
+* [ ] environment configs
+* [ ] backups
+* [ ] logs
+* [ ] monitoring
 
 ### Result
 
@@ -480,7 +516,7 @@ Deployment ready.
 
 ---
 
-# Phase 19 — Polish & Refactor
+# Phase 20 — Polish & Refactor
 
 ### Goal
 
@@ -488,10 +524,10 @@ Clean code.
 
 ### Tasks
 
-* refactor modules
-* remove hacks
-* improve types
-* performance tuning
+* [ ] refactor modules
+* [ ] remove hacks
+* [ ] improve types
+* [ ] performance tuning
 
 ### Result
 
