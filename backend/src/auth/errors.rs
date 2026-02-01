@@ -26,6 +26,9 @@ pub enum AuthError {
 
     #[error("Not found")]
     NotFound,
+
+    #[error("Forbidden")]
+    Forbidden,
 }
 
 impl ResponseError for AuthError {
@@ -45,6 +48,9 @@ impl ResponseError for AuthError {
             AuthError::NotFound => {
                 HttpResponse::NotFound().json(serde_json::json!({"error": "Not found"}))
             }
+            AuthError::Forbidden => {
+                HttpResponse::Forbidden().json(serde_json::json!({"error": "Forbidden"}))
+            }
             AuthError::DatabaseError(_) | AuthError::HashError(_) => {
                 HttpResponse::InternalServerError()
                     .json(serde_json::json!({"error": "Internal server error"}))
@@ -60,6 +66,7 @@ impl ResponseError for AuthError {
             AuthError::UserAlreadyExists => StatusCode::CONFLICT,
             AuthError::InvalidInput(_) => StatusCode::BAD_REQUEST,
             AuthError::NotFound => StatusCode::NOT_FOUND,
+            AuthError::Forbidden => StatusCode::FORBIDDEN,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }

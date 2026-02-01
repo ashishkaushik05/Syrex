@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            r.id as \"id: RoleId\",\n            r.name,\n            r.created_at as \"created_at!\"\n        FROM roles r\n        JOIN user_role_assignments ura ON ura.role_id = r.id\n        WHERE ura.user_id = $1 AND ura.org_id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: RoleId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9911ae09f86d9a0bd72bda10ebda83cd9bd660d53f602456920474e074940518"
+}

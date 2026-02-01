@@ -1,0 +1,77 @@
+use super::errors::IamError;
+use super::models::{
+    CreatePermissionRequest, CreateRoleRequest, Permission, Role, UserRoleAssignment,
+};
+use super::repo;
+use crate::business::metadata::{OrganizationId, PermissionId, RoleId, UserId};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+/// Check if a user has a specific permission within an organization
+pub async fn can(
+    pool: &PgPool,
+    user_id: UserId,
+    org_id: OrganizationId,
+    permission_key: &str,
+) -> Result<bool, IamError> {
+    let perms = repo::get_effective_permissions(pool, user_id, org_id).await?;
+    Ok(perms.contains(permission_key))
+}
+
+/// Create a new permission
+pub async fn create_permission(
+    pool: &PgPool,
+    req: CreatePermissionRequest,
+) -> Result<Permission, IamError> {
+    let id = PermissionId(Uuid::new_v4());
+    repo::create_permission(pool, id, req)
+        .await
+        .map_err(|e| match e {
+            sqlx::Error::Database(err) if err.is_unique_violation() => {
+                IamError::PermissionAlreadyExists
+            }
+            _ => IamError::Database(e),
+        })
+}
+
+/// Create a new role
+pub async fn create_role(pool: &PgPool, req: CreateRoleRequest) -> Result<Role, IamError> {
+    let id = RoleId(Uuid::new_v4());
+    repo::create_role(pool, id, req).await.map_err(|e| match e {
+        sqlx::Error::Database(err) if err.is_unique_violation() => IamError::RoleAlreadyExists,
+        _ => IamError::Database(e),
+    })
+}
+
+/// Assign roles to a user
+pub async fn assign_role(
+    pool: &PgPool,
+    user_id: UserId,
+    org_id: OrganizationId,
+    role_id: RoleId,
+) -> Result<UserRoleAssignment, IamError> {
+    // Ideally we should check if user and org exist, but FK constraints handle safety.
+    // For better error messages, we could check, but let's trust the DB for now to keep it minimal and pure.
+    // If user/org doesn't exist, we'll get a ForeignKeyViolation.
+
+    repo::assign_role_to_user(pool, role_id, user_id, org_id)
+        .await
+        .map_err(IamError::Database)
+}
+
+/// Helper to attach permission to role by key/name (for seeding/admin convenience)
+pub async fn attach_permission_to_role_by_key(
+    pool: &PgPool,
+    role_name: &str,
+    permission_key: &str,
+) -> Result<(), IamError> {
+    let role = repo::get_role_by_name(pool, role_name)
+        .await?
+        .ok_or(IamError::RoleNotFound)?;
+    let perm = repo::get_permission_by_key(pool, permission_key)
+        .await?
+        .ok_or(IamError::PermissionNotFound)?;
+
+    repo::attach_permission_to_role(pool, role.id, perm.id).await?;
+    Ok(())
+}

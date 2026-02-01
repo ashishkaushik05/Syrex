@@ -8,6 +8,7 @@ pub mod catalog;
 pub mod complaint;
 mod config;
 mod db;
+pub mod iam;
 pub mod inventory;
 mod observability;
 pub mod org;

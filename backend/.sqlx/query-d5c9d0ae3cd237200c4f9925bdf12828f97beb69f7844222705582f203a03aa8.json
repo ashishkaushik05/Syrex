@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT DISTINCT p.key\n        FROM permissions p\n        JOIN role_permissions rp ON rp.permission_id = p.id\n        JOIN user_role_assignments ura ON ura.role_id = rp.role_id\n        WHERE ura.user_id = $1 AND ura.org_id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d5c9d0ae3cd237200c4f9925bdf12828f97beb69f7844222705582f203a03aa8"
+}

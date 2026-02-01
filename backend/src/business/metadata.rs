@@ -81,6 +81,16 @@ pub struct ComplaintId(pub Uuid);
 #[sqlx(transparent)]
 pub struct OrganizationId(pub Uuid);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct PermissionId(pub Uuid);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct RoleId(pub Uuid);
+
 // -----------------------------------------------------------------------------
 // Identity Enums
 // -----------------------------------------------------------------------------
