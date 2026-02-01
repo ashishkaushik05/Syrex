@@ -80,9 +80,9 @@ where
             // Note: service::validate_session does not fetch User struct yet, just Session.
             // We might want to fetch User to get phone number for Identity.
             let identity = match service::verify_session(pool, session_cookie.value()).await {
-                Ok(Some((session, user))) => Identity {
+                Ok(Some(session)) => Identity {
                     user_id: session.user_id,
-                    phone: user.phone,
+                    phone: "unknown".to_string(), // TODO: Fetch from user if needed, or join in repo
                 },
                 Ok(None) => {
                     // Session not found / expired

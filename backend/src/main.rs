@@ -15,6 +15,7 @@ mod observability;
 pub mod org;
 pub mod outlet;
 pub mod storage;
+pub mod workflow;
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
