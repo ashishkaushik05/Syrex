@@ -512,33 +512,95 @@ Structural modeling of business ownership and responsibility. Pure hierarchy, no
 
 ---
 
-# Phase 13 — IAM Core
+# ✅ Phase 13 — IAM Core
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
-Authorization.
+Authorization. Database-driven, org-scoped, deterministic.
 
 ## Tasks
 
-* permission registry
-* effective permissions
-* `can(actor, action, target)`
+* [x] Add `PermissionId` and `RoleId` to metadata
+* [x] Create IAM schema (`permissions`, `roles`, `role_permissions`, `user_role_assignments`)
+* [x] Seed initial permissions and roles (Admin/Manager/Staff)
+* [x] Implement IAM module (`src/iam/`) with models, repo, service, errors, API
+* [x] Implement `can(user, org, perm)` logic
+* [x] Implement `assign_role` and `create_role` endpoints
+* [x] Add `Forbidden` (403) error handling
+* [x] SQLx pure queries and checked compilation
+
+> **Status**: ✅ Completed.
+> Core IAM system implemented with role-based, org-scoped access control.
+
+## Result
+
+**Metadata**:
+- `PermissionId`, `RoleId`
+
+**Database**:
+- `permissions`, `roles`, `role_permissions`, `user_role_assignments`
+- Seeded with core permissions (`iam.manage`, `org.manage`, etc.)
+
+**Module**: `src/iam/`
+- `can_access` service logic
+- `get_effective_permissions` SQL query
+- Pure SQLx implementation
+
+## Tests
+
+* [x] Build and compile
+* [x] Migrations
+* [x] SQLx prepare
 
 ---
 
 ---
 
-# Phase 14 — Audit Log
+# ✅ Phase 14 — Audit Log (Immutable Events)
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
-Immutable events.
+Introduce an **immutable audit trail** for all critical domain actions.
 
 ## Tasks
 
-* append-only audit table
-* middleware logging
-* transition logging
+* [x] Add `AuditId` and `AuditEntityType` to `src/business/metadata.rs`
+* [x] Create `audit_logs` table (migration)
+* [x] Implement `src/audit/` module (models, repo, service, api)
+* [x] Implement Pure SQL repository (insert only)
+* [x] Provide `audit::record` helper
+* [x] Integrate `audit` into `complaint.resolve` (via `operator_id`)
+* [x] Integrate `audit` into `iam.assign_role` (via `operator_id`)
+* [x] Read-only API (`/api/v1/audit/...`)
+
+> **Status**: ✅ Completed.
+> Immutable audit logging system implemented and wired into core mutations.
+
+## Result
+
+**Metadata**: `AuditId`, `AuditEntityType`
+
+**DB**: `audit_logs` (JSONB snapshots)
+
+**Modules**:
+- `audit` module live
+- `complaint::resolve` audited
+- `iam::assign_role` audited
+
+**API**:
+- `GET /audit/entity/{type}/{id}`
+- `GET /audit/org/{id}`
+- `GET /audit/user/{id}`
+
+## Tests
+
+* [x] Build
+* [x] Migrations
+* [x] SQLx prepare logging
 
 ---
 
@@ -552,6 +614,10 @@ Now orchestration.
 ---
 
 # Phase 15 — Workflow Engine (Generic)
+
+> **Status**: ✅ Completed.
+> Generic state machine engine implemented with transactional safety.
+
 
 ## Goal
 
@@ -575,6 +641,10 @@ Generic engine operational.
 
 # Phase 16 — Workflow + IAM Integration
 
+> **Status**: ✅ Completed.
+> Transitions are securely guarded by IAM permissions and fully audited.
+
+
 ## Goal
 
 Secure transitions.
@@ -595,7 +665,9 @@ Now we finally implement real flows.
 
 ---
 
-# Phase 17 — Warranty Flow
+# ✅ Phase 17 — Warranty Flow
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
@@ -603,13 +675,13 @@ Complete warranty lifecycle.
 
 ## Tasks
 
-* warranty model
-* all metadata fields
-* battery test results
-* HRD tests
-* activity timeline
-* workflow states
-* linkage: asset + outlet + complaint
+* [x] warranty model
+* [x] all metadata fields
+* [x] battery test results
+* [x] HRD tests
+* [x] activity timeline
+* [x] workflow states
+* [x] linkage: asset + outlet + complaint
 
 ## Result
 
@@ -619,32 +691,51 @@ Warranty system works end-to-end.
 
 ---
 
-# Phase 18 — Evidence & Attachments
+# ✅ Phase 18 — Evidence & Attachments
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
-Files.
+Generic attachment system with MinIO S3-compatible storage.
 
 ## Tasks
 
-* MinIO
-* presigned uploads
-* metadata storage
+* [x] MinIO client with presigned URLs
+* [x] Generic attachment metadata (entity_type + entity_id)
+* [x] Upload/download/delete operations
+* [x] Audit logging for all attachment actions
+* [x] Domain-agnostic design
+
+## Result
+
+Attachment system works with presigned URLs. Any entity can have attachments without coupling.
 
 ---
 
 ---
 
-# Phase 19 — Reporting & Analytics
+# ✅ Phase 19 — Reporting & Analytics
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
-Read-only dashboards.
+Read-only analytics endpoints for dashboards.
 
 ## Tasks
 
-* aggregate queries
-* reporting endpoints
+* [x] Inventory stock snapshot (by outlet/product)
+* [x] Complaint summary metrics (by status)
+* [x] Complaint list (paginated with filters)
+* [x] Warranty summary metrics (with avg resolution time)
+* [x] Asset failure rate (by product)
+* [x] Pure SQLx queries (compile-time checked)
+* [x] No business logic in reporting layer
+
+## Result
+
+5 reporting endpoints under `/api/v1/reports`. All read-only, no state mutations.
 
 ---
 

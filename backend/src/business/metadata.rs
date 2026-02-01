@@ -109,12 +109,14 @@ pub enum AuditEntityType {
     Asset,
     Outlet,
     Complaint,
-    Warranty,
     Role,
     WorkflowInstance,
+    Warranty,
+    Attachment,
 }
 impl_sqlx_enum_as_text!(AuditEntityType);
 
+// Workflow
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
 #[serde(transparent)]
 #[sqlx(transparent)]
@@ -134,6 +136,28 @@ pub struct WorkflowTransitionId(pub Uuid);
 #[serde(transparent)]
 #[sqlx(transparent)]
 pub struct WorkflowInstanceId(pub Uuid);
+
+// Warranty
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct WarrantyId(pub Uuid);
+
+// Attachment
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct AttachmentId(pub Uuid);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AttachmentEntityType {
+    Complaint,
+    Warranty,
+    Asset,
+    Outlet,
+}
+impl_sqlx_enum_as_text!(AttachmentEntityType);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

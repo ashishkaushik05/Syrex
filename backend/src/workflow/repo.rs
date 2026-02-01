@@ -157,3 +157,17 @@ pub async fn update_instance_state(
     .await?;
     Ok(())
 }
+
+pub async fn get_instance(
+    pool: &PgPool,
+    id: WorkflowInstanceId,
+) -> Result<Option<WorkflowInstance>, sqlx::Error> {
+    sqlx::query_as!(
+        WorkflowInstance,
+        r#"SELECT id as "id: _", workflow_definition_id as "workflow_definition_id: _", current_state_id as "current_state_id: _", entity_type, entity_id, created_at as "created_at!" 
+           FROM workflow_instances WHERE id = $1"#,
+        id.0
+    )
+    .fetch_optional(pool)
+    .await
+}

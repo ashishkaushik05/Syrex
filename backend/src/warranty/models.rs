@@ -1,0 +1,39 @@
+use crate::business::metadata::{AssetId, ComplaintId, OutletId, WarrantyId, WorkflowInstanceId};
+use chrono::{DateTime, NaiveDate, Utc};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct Warranty {
+    pub id: WarrantyId,
+    pub asset_id: AssetId,
+    pub complaint_id: Option<ComplaintId>,
+    pub outlet_id: OutletId,
+    pub workflow_instance_id: WorkflowInstanceId,
+
+    pub customer_name: String,
+    pub customer_phone: String,
+
+    pub purchase_date: NaiveDate,
+    pub warranty_expiry: NaiveDate,
+
+    pub test_report: Option<serde_json::Value>,
+    pub notes: Option<String>,
+
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateWarrantyRequest {
+    pub asset_id: AssetId,
+    pub outlet_id: OutletId,
+    pub customer_name: String,
+    pub customer_phone: String,
+    pub purchase_date: NaiveDate,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct TransitionWarrantyRequest {
+    pub action_key: String,
+    pub org_id: Option<uuid::Uuid>, // Extracted from body if needed by workflow
+}

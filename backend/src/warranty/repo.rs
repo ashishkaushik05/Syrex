@@ -1,0 +1,96 @@
+use super::models::{CreateWarrantyRequest, Warranty};
+use crate::business::metadata::{WarrantyId, WorkflowInstanceId};
+use sqlx::{PgPool, query_as};
+
+pub async fn create_warranty(
+    pool: &PgPool,
+    id: WarrantyId,
+    workflow_instance_id: WorkflowInstanceId,
+    req: CreateWarrantyRequest,
+) -> Result<Warranty, sqlx::Error> {
+    // 1-year warranty for now
+    let warranty_expiry = req.purchase_date + chrono::Duration::days(365);
+
+    query_as!(
+        Warranty,
+        r#"
+        INSERT INTO warranties (
+            id, asset_id, outlet_id, workflow_instance_id,
+            customer_name, customer_phone, purchase_date, warranty_expiry
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING 
+            id as "id: _",
+            asset_id as "asset_id: _",
+            complaint_id as "complaint_id: _",
+            outlet_id as "outlet_id: _",
+            workflow_instance_id as "workflow_instance_id: _",
+            customer_name, customer_phone,
+            purchase_date, warranty_expiry,
+            test_report, notes,
+            created_at, updated_at
+        "#,
+        id.0,
+        req.asset_id.0,
+        req.outlet_id.0,
+        workflow_instance_id.0,
+        req.customer_name,
+        req.customer_phone,
+        req.purchase_date,
+        warranty_expiry
+    )
+    .fetch_one(pool)
+    .await
+}
+
+pub async fn get_warranty(pool: &PgPool, id: WarrantyId) -> Result<Option<Warranty>, sqlx::Error> {
+    query_as!(
+        Warranty,
+        r#"
+        SELECT 
+            id as "id: _",
+            asset_id as "asset_id: _",
+            complaint_id as "complaint_id: _",
+            outlet_id as "outlet_id: _",
+            workflow_instance_id as "workflow_instance_id: _",
+            customer_name, customer_phone,
+            purchase_date, warranty_expiry,
+            test_report, notes,
+            created_at, updated_at
+        FROM warranties
+        WHERE id = $1
+        "#,
+        id.0
+    )
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn list_warranties(
+    pool: &PgPool,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<Warranty>, sqlx::Error> {
+    query_as!(
+        Warranty,
+        r#"
+        SELECT 
+            id as "id: _",
+            asset_id as "asset_id: _",
+            complaint_id as "complaint_id: _",
+            outlet_id as "outlet_id: _",
+            workflow_instance_id as "workflow_instance_id: _",
+            customer_name, customer_phone,
+            purchase_date, warranty_expiry,
+            test_report, notes,
+            created_at, updated_at
+        FROM warranties
+        ORDER BY created_at DESC
+        LIMIT $1 OFFSET $2
+        "#,
+        limit,
+        offset
+    )
+    .fetch_all(pool)
+    .await
+}

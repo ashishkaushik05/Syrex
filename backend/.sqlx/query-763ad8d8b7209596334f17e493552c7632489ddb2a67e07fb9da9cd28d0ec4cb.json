@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \n            COUNT(*)::bigint as total,\n            COUNT(*) FILTER (WHERE ws.key = 'approved')::bigint as approved,\n            COUNT(*) FILTER (WHERE ws.key = 'rejected')::bigint as rejected,\n            COUNT(*) FILTER (WHERE ws.key NOT IN ('approved', 'rejected', 'completed'))::bigint as in_progress,\n            (AVG(\n                EXTRACT(EPOCH FROM (w.updated_at - w.created_at)) / 3600\n            ) FILTER (WHERE ws.key IN ('approved', 'rejected', 'completed')))::DOUBLE PRECISION as avg_resolution_hours\n        FROM warranties w\n        JOIN workflow_instances wi ON w.workflow_instance_id = wi.id\n        JOIN workflow_states ws ON wi.current_state_id = ws.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "approved",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "rejected",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "in_progress",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "avg_resolution_hours",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "763ad8d8b7209596334f17e493552c7632489ddb2a67e07fb9da9cd28d0ec4cb"
+}
