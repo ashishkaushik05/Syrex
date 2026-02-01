@@ -1,8 +1,9 @@
 use super::errors::WorkflowError;
 use super::models::*;
 use super::service;
-use crate::business::metadata::{WorkflowDefinitionId, WorkflowInstanceId};
-use actix_web::{HttpResponse, ResponseError, web};
+use crate::auth::models::Identity;
+use crate::business::metadata::{UserId, WorkflowDefinitionId, WorkflowInstanceId};
+use actix_web::{HttpMessage, HttpRequest, HttpResponse, ResponseError, web};
 use sqlx::PgPool;
 
 impl ResponseError for WorkflowError {
@@ -12,6 +13,8 @@ impl ResponseError for WorkflowError {
             WorkflowError::DefinitionNotFound
             | WorkflowError::StateNotFound
             | WorkflowError::InstanceNotFound => actix_web::http::StatusCode::NOT_FOUND,
+            WorkflowError::Unauthorized(_) => actix_web::http::StatusCode::UNAUTHORIZED,
+            WorkflowError::Forbidden(_) => actix_web::http::StatusCode::FORBIDDEN,
             _ => actix_web::http::StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -54,9 +57,12 @@ pub async fn create_instance(
 pub async fn transition_instance(
     pool: web::Data<PgPool>,
     id: web::Path<WorkflowInstanceId>,
-    req: web::Json<TransitionInstanceRequest>,
+    req_body: web::Json<TransitionInstanceRequest>,
+    req: HttpRequest,
 ) -> Result<HttpResponse, WorkflowError> {
-    let inst = service::transition(&pool, id.into_inner(), req.into_inner()).await?;
+    let identity = req.extensions().get::<Identity>().cloned();
+    let actor = identity.map(|i| UserId(i.user_id));
+    let inst = service::transition(&pool, id.into_inner(), req_body.into_inner(), actor).await?;
     Ok(HttpResponse::Ok().json(inst))
 }
 

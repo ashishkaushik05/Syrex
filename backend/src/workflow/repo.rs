@@ -46,14 +46,15 @@ pub async fn add_transition(
 ) -> Result<WorkflowTransition, sqlx::Error> {
     sqlx::query_as!(
         WorkflowTransition,
-        r#"INSERT INTO workflow_transitions (id, workflow_definition_id, from_state_id, to_state_id, action_key) 
-           VALUES ($1, $2, $3, $4, $5) 
-           RETURNING id as "id: _", workflow_definition_id as "workflow_definition_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key"#,
+        r#"INSERT INTO workflow_transitions (id, workflow_definition_id, from_state_id, to_state_id, action_key, permission_key) 
+           VALUES ($1, $2, $3, $4, $5, $6) 
+           RETURNING id as "id: _", workflow_definition_id as "workflow_definition_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key, permission_key"#,
         id.0,
         def_id.0,
         req.from_state_id.0,
         req.to_state_id.0,
-        req.action_key
+        req.action_key,
+        req.permission_key
     )
     .fetch_one(pool)
     .await
@@ -132,7 +133,7 @@ pub async fn find_transition(
 ) -> Result<Option<WorkflowTransition>, sqlx::Error> {
     sqlx::query_as!(
         WorkflowTransition,
-        r#"SELECT id as "id: _", workflow_definition_id as "workflow_definition_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key
+        r#"SELECT id as "id: _", workflow_definition_id as "workflow_definition_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key, permission_key
            FROM workflow_transitions WHERE workflow_definition_id = $1 AND from_state_id = $2 AND action_key = $3"#,
         def_id.0,
         from_state_id.0,

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id as \"id: _\", workflow_definition_id as \"workflow_definition_id: _\", from_state_id as \"from_state_id: _\", to_state_id as \"to_state_id: _\", action_key\n           FROM workflow_transitions WHERE workflow_definition_id = $1 AND from_state_id = $2 AND action_key = $3",
+  "query": "SELECT id as \"id: _\", workflow_definition_id as \"workflow_definition_id: _\", from_state_id as \"from_state_id: _\", to_state_id as \"to_state_id: _\", action_key, permission_key\n           FROM workflow_transitions WHERE workflow_definition_id = $1 AND from_state_id = $2 AND action_key = $3",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,11 @@
         "ordinal": 4,
         "name": "action_key",
         "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "permission_key",
+        "type_info": "Text"
       }
     ],
     "parameters": {
@@ -41,8 +46,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "742f19d9d02208ccb9417a0db9ef3ce5555aadf7f89b4b5d1fc2cf080e578f53"
+  "hash": "54530f0fdebcdbd08d35fc5fde0c3bf118139f08d846e1a26a2ff39d2e94f0dd"
 }

@@ -111,6 +111,7 @@ pub enum AuditEntityType {
     Complaint,
     Warranty,
     Role,
+    WorkflowInstance,
 }
 impl_sqlx_enum_as_text!(AuditEntityType);
 

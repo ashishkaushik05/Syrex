@@ -28,6 +28,7 @@ pub struct WorkflowTransition {
     pub from_state_id: WorkflowStateId,
     pub to_state_id: WorkflowStateId,
     pub action_key: String,
+    pub permission_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
@@ -58,6 +59,7 @@ pub struct AddTransitionRequest {
     pub from_state_id: WorkflowStateId,
     pub to_state_id: WorkflowStateId,
     pub action_key: String,
+    pub permission_key: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -71,4 +73,5 @@ pub struct CreateInstanceRequest {
 #[derive(Deserialize)]
 pub struct TransitionInstanceRequest {
     pub action_key: String,
+    pub org_id: Option<Uuid>,
 }

@@ -19,4 +19,13 @@ pub enum WorkflowError {
 
     #[error("Workflow logic error: {0}")]
     Logic(String),
+
+    #[error("Action requires permission '{0}'")]
+    Forbidden(String),
+
+    #[error("Authentication required: {0}")]
+    Unauthorized(String),
+
+    #[error("IAM Error: {0}")]
+    Iam(#[from] crate::iam::errors::IamError),
 }

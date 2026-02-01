@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO workflow_transitions (id, workflow_definition_id, from_state_id, to_state_id, action_key) \n           VALUES ($1, $2, $3, $4, $5) \n           RETURNING id as \"id: _\", workflow_definition_id as \"workflow_definition_id: _\", from_state_id as \"from_state_id: _\", to_state_id as \"to_state_id: _\", action_key",
+  "query": "INSERT INTO workflow_transitions (id, workflow_definition_id, from_state_id, to_state_id, action_key, permission_key) \n           VALUES ($1, $2, $3, $4, $5, $6) \n           RETURNING id as \"id: _\", workflow_definition_id as \"workflow_definition_id: _\", from_state_id as \"from_state_id: _\", to_state_id as \"to_state_id: _\", action_key, permission_key",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,11 @@
         "ordinal": 4,
         "name": "action_key",
         "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "permission_key",
+        "type_info": "Text"
       }
     ],
     "parameters": {
@@ -35,6 +40,7 @@
         "Uuid",
         "Uuid",
         "Uuid",
+        "Text",
         "Text"
       ]
     },
@@ -43,8 +49,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "d1f2ba7328fb74745ba4ce105f5b9b198728a9b776058893bff9b1493fa93640"
+  "hash": "2fab81e427baf9fa93406dec54eea98db886d4aefbd210090a6584990755b6ad"
 }

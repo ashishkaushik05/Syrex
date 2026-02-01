@@ -3,7 +3,8 @@ use super::errors::WorkflowError;
 use super::models::*;
 use super::repo;
 use crate::business::metadata::{
-    WorkflowDefinitionId, WorkflowInstanceId, WorkflowStateId, WorkflowTransitionId,
+    OrganizationId, UserId, WorkflowDefinitionId, WorkflowInstanceId, WorkflowStateId,
+    WorkflowTransitionId,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -51,6 +52,8 @@ pub async fn transition(
     pool: &PgPool,
     id: WorkflowInstanceId,
     req: TransitionInstanceRequest,
+    actor: Option<UserId>,
 ) -> Result<WorkflowInstance, WorkflowError> {
-    engine::transition(pool, id, &req.action_key).await
+    let org_id = req.org_id.map(OrganizationId);
+    engine::transition(pool, id, &req.action_key, actor, org_id).await
 }
