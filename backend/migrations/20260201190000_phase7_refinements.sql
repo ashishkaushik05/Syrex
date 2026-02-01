@@ -20,8 +20,9 @@ ALTER TABLE products ADD CONSTRAINT chk_product_category CHECK (category IN (
 DROP INDEX IF EXISTS idx_ledger_asset_id;
 CREATE INDEX idx_ledger_asset_created ON inventory_ledger(asset_id, created_at DESC);
 
--- 3. Product Uniqueness
-CREATE UNIQUE INDEX idx_products_name ON products(name);
+-- 3. Product Uniqueness (Case-Insensitive)
+-- This prevents duplicate product names regardless of case (Battery vs battery)
+CREATE UNIQUE INDEX idx_products_name_ci ON products(LOWER(name));
 
 -- 4. Auto-update updated_at Trigger
 CREATE OR REPLACE FUNCTION set_updated_at()
@@ -32,12 +33,14 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Apply to products
+-- Apply to products (idempotent - safe for re-runs)
+DROP TRIGGER IF EXISTS trg_products_updated ON products;
 CREATE TRIGGER trg_products_updated
 BEFORE UPDATE ON products
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- Apply to assets
+-- Apply to assets (idempotent - safe for re-runs)
+DROP TRIGGER IF EXISTS trg_assets_updated ON assets;
 CREATE TRIGGER trg_assets_updated
 BEFORE UPDATE ON assets
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();

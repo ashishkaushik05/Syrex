@@ -192,7 +192,7 @@ Only **pure business modeling**
 
 ---
 
-# Phase 6 — Metadata Layer (Enums & Shared Types)
+# ✅ Phase 6 — Metadata Layer (Enums & Shared Types)
 
 ## Goal
 
@@ -200,26 +200,12 @@ Single source of truth for all enums and domain types.
 
 ## Tasks
 
-Create:
+* [x] Create `src/business/metadata.rs`
+* [x] Define enums (ClaimStatus, RequestType, etc.)
+* [x] Define newtypes (ProductId, AssetId, etc.)
 
-```
-src/business/metadata.rs
-```
-
-Define:
-
-* ClaimStatus
-* RequestType
-* OutletType
-* UserRole
-* BatteryStage
-* WarrantySettlementType
-* AssetLifecycle
-* InventoryMovementType
-* ProductCategory
-* PaymentType
-* Region
-* ID newtypes
+> **Status**: ✅ Completed.
+> Centralized metadata module created. All shared enums and newtypes defined.
 
 ## Result
 
@@ -233,7 +219,7 @@ All business constants centralized.
 
 ---
 
-# Phase 7 — Product Catalog (SKUs)
+# ✅ Phase 7 — Product Catalog (SKUs)
 
 ## Goal
 
@@ -241,11 +227,14 @@ Define products only (templates, not physical units).
 
 ## Tasks
 
-* product model
-* warranty policy fields
-* pricing fields
-* dimensions
-* CRUD APIs
+* [x] product model
+* [x] warranty policy fields
+* [x] pricing fields
+* [x] dimensions
+* [x] CRUD APIs
+
+> **Status**: ✅ Completed.
+> Product catalog implemented with PostgreSQL backend.
 
 ## Result
 
@@ -259,7 +248,7 @@ Products exist.
 
 ---
 
-# Phase 8 — Asset System (Serialized Units)
+# ✅ Phase 8 — Asset System (Serialized Units)
 
 ## Goal
 
@@ -267,10 +256,13 @@ Track physical batteries.
 
 ## Tasks
 
-* asset model
-* serial key unique constraint
-* link → product
-* lifecycle status
+* [x] asset model
+* [x] serial key unique constraint
+* [x] link → product
+* [x] lifecycle status
+
+> **Status**: ✅ Completed.
+> Asset tracking implemented using serialized units.
 
 ## Result
 
@@ -284,7 +276,7 @@ Each battery tracked independently.
 
 ---
 
-# Phase 9 — Inventory Ledger
+# ✅ Phase 9 — Inventory Ledger
 
 ## Goal
 
@@ -295,10 +287,13 @@ No counters.
 
 ## Tasks
 
-* inventory movement table
-* IN / OUT / RETURN / REPLACEMENT
-* ownership/location tracking
-* append-only ledger
+* [x] inventory movement table
+* [x] IN / OUT / RETURN / REPLACEMENT
+* [x] ownership/location tracking
+* [x] append-only ledger
+
+> **Status**: ✅ Completed.
+> Immutable ledger implemented for tracking all asset movements.
 
 ## Result
 

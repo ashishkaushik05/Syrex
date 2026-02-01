@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            id as \"id: AssetId\",\n            product_id as \"product_id: ProductId\",\n            serial_number,\n            status as \"status: AssetStatus\",\n            condition as \"condition: AssetCondition\",\n            current_outlet_id as \"current_outlet_id: OutletId\",\n            manufactured_at,\n            created_at,\n            updated_at\n        FROM assets\n        WHERE id = $1\n        ",
+  "query": "\n        UPDATE assets\n        SET status = $1, current_outlet_id = $2, updated_at = NOW()\n        WHERE id = $3\n        RETURNING\n            id as \"id: AssetId\",\n            product_id as \"product_id: ProductId\",\n            serial_number,\n            status as \"status: AssetStatus\",\n            condition as \"condition: AssetCondition\",\n            current_outlet_id as \"current_outlet_id: OutletId\",\n            manufactured_at,\n            created_at,\n            updated_at,\n            attachments\n        ",
   "describe": {
     "columns": [
       {
@@ -47,10 +47,17 @@
         "ordinal": 8,
         "name": "updated_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 9,
+        "name": "attachments",
+        "type_info": "Jsonb"
       }
     ],
     "parameters": {
       "Left": [
+        "Text",
+        "Uuid",
         "Uuid"
       ]
     },
@@ -63,8 +70,9 @@
       true,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "f88c0f39d4ca7b58ab9714096667dce161885a73d74eb3788db8d08453a80916"
+  "hash": "f5c070e0da6bfa37916aeb2cafadce749dacd23777188fe27bb86e6d59a578d0"
 }

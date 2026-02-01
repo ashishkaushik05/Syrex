@@ -16,6 +16,7 @@ pub struct Asset {
     pub manufactured_at: DateTime<Utc>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    pub attachments: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

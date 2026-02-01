@@ -34,7 +34,8 @@ where
             current_outlet_id as "current_outlet_id: OutletId",
             manufactured_at,
             created_at,
-            updated_at
+            updated_at,
+            attachments
         "#,
         id.0,
         product_id.0,
@@ -63,7 +64,8 @@ where
             current_outlet_id as "current_outlet_id: OutletId",
             manufactured_at,
             created_at,
-            updated_at
+            updated_at,
+            attachments
         FROM assets
         WHERE id = $1
         "#,
@@ -92,7 +94,8 @@ where
             current_outlet_id as "current_outlet_id: OutletId",
             manufactured_at,
             created_at,
-            updated_at
+            updated_at,
+            attachments
         FROM assets
         WHERE serial_number = $1
         "#,
@@ -126,7 +129,8 @@ where
             current_outlet_id as "current_outlet_id: OutletId",
             manufactured_at,
             created_at,
-            updated_at
+            updated_at,
+            attachments
         "#,
         status as AssetStatus,
         current_outlet_id.map(|o| o.0),

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO assets (\n            id, product_id, serial_number, status, condition, manufactured_at\n        )\n        VALUES ($1, $2, $3, $4, $5, $6)\n        RETURNING\n            id as \"id: AssetId\",\n            product_id as \"product_id: ProductId\",\n            serial_number,\n            status as \"status: AssetStatus\",\n            condition as \"condition: AssetCondition\",\n            current_outlet_id as \"current_outlet_id: OutletId\",\n            manufactured_at,\n            created_at,\n            updated_at\n        ",
+  "query": "\n        SELECT\n            id as \"id: AssetId\",\n            product_id as \"product_id: ProductId\",\n            serial_number,\n            status as \"status: AssetStatus\",\n            condition as \"condition: AssetCondition\",\n            current_outlet_id as \"current_outlet_id: OutletId\",\n            manufactured_at,\n            created_at,\n            updated_at,\n            attachments\n        FROM assets\n        WHERE serial_number = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -47,16 +47,16 @@
         "ordinal": 8,
         "name": "updated_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 9,
+        "name": "attachments",
+        "type_info": "Jsonb"
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Timestamptz"
+        "Text"
       ]
     },
     "nullable": [
@@ -68,8 +68,9 @@
       true,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "18c1afa5efa1ff34876336b7eae6d14e2f13dbfa35c4dc851b0b3e16b03d7e78"
+  "hash": "f8824b4c2ebd1e19566f881e959f07251ef4aff1483ad066fcfdeeab4e7a7558"
 }

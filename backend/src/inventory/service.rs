@@ -1,31 +1,56 @@
+use super::errors::InventoryError;
 use super::models::{Asset, CreateAssetRequest, SellAssetRequest, TransferAssetRequest};
 use super::repo;
-use crate::business::metadata::{
-    AssetCondition, AssetId, AssetStatus, InventoryMovementType, OutletId, ProductId,
-};
+use crate::business::metadata::{AssetCondition, AssetId, AssetStatus, InventoryMovementType};
+use crate::storage::StorageService;
 use chrono::Utc;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-pub async fn create_asset(pool: &PgPool, req: CreateAssetRequest) -> Result<Asset, sqlx::Error> {
+pub async fn create_asset(
+    pool: &PgPool,
+    storage: &StorageService,
+    req: CreateAssetRequest,
+    image_data: Option<(Vec<u8>, String)>, // (bytes, filename)
+) -> Result<Asset, InventoryError> {
     let mut tx = pool.begin().await?;
 
     let asset_id = AssetId(Uuid::new_v4());
     let manufactured_at = req.manufactured_at.unwrap_or_else(Utc::now);
 
     // 1. Create Asset
-    let asset = repo::create_asset(
+    let mut asset = repo::create_asset(
         &mut *tx,
         asset_id,
         req.product_id,
-        req.serial_number,
+        req.serial_number.clone(),
         AssetStatus::InStock, // Default status
         AssetCondition::New,  // Default condition
         manufactured_at,
     )
     .await?;
 
-    // 2. Ledger Entry (Inward)
+    // 2. Upload image if provided
+    if let Some((data, filename)) = image_data {
+        let key = format!("assets/{}/{}", asset_id.0, filename);
+        match storage.upload_file(&key, data, "image/jpeg").await {
+            Ok(url) => {
+                // Update attachments field
+                let attachment = serde_json::json!([{
+                    "type": "image",
+                    "url": url,
+                    "filename": filename
+                }]);
+                asset.attachments = attachment;
+            }
+            Err(e) => {
+                tracing::warn!("Failed to upload asset image: {}", e);
+                // Continue without image
+            }
+        }
+    }
+
+    // 3. Ledger Entry (Inward)
     repo::create_ledger_entry(
         &mut *tx,
         asset_id,
@@ -40,28 +65,33 @@ pub async fn create_asset(pool: &PgPool, req: CreateAssetRequest) -> Result<Asse
     Ok(asset)
 }
 
-pub async fn get_asset(pool: &PgPool, serial_number: &str) -> Result<Option<Asset>, sqlx::Error> {
-    repo::get_asset_by_serial(pool, serial_number).await
+pub async fn get_asset(
+    pool: &PgPool,
+    serial_number: &str,
+) -> Result<Option<Asset>, InventoryError> {
+    Ok(repo::get_asset_by_serial(pool, serial_number).await?)
 }
 
 pub async fn transfer_asset(
     pool: &PgPool,
     id: AssetId,
     req: TransferAssetRequest,
-) -> Result<Asset, sqlx::Error> {
+) -> Result<Asset, InventoryError> {
     let mut tx = pool.begin().await?;
 
     // 1. Get current state to know "from" outlet
     let current_asset = repo::get_asset_by_id(&mut *tx, id)
         .await?
-        .ok_or(sqlx::Error::RowNotFound)?;
+        .ok_or(InventoryError::NotFound)?;
 
     let from_outlet = current_asset.current_outlet_id;
 
     // Guard: Cannot transfer if Scrapped or Sold
     match current_asset.status {
         AssetStatus::Scrapped | AssetStatus::Sold => {
-            return Err(sqlx::Error::Decode("Asset is sold or scrapped".into()));
+            return Err(InventoryError::InvalidState(
+                "Cannot transfer asset that is sold or scrapped".to_string(),
+            ));
         }
         _ => {}
     }
@@ -94,20 +124,24 @@ pub async fn mark_sold(
     pool: &PgPool,
     id: AssetId,
     req: SellAssetRequest,
-) -> Result<Asset, sqlx::Error> {
+) -> Result<Asset, InventoryError> {
     let mut tx = pool.begin().await?;
 
     let current_asset = repo::get_asset_by_id(&mut *tx, id)
         .await?
-        .ok_or(sqlx::Error::RowNotFound)?;
+        .ok_or(InventoryError::NotFound)?;
 
     // Guard: Cannot sell if already Sold or Scrapped
     match current_asset.status {
         AssetStatus::Sold => {
-            return Err(sqlx::Error::Decode("Asset already sold".into()));
+            return Err(InventoryError::InvalidState(
+                "Asset already sold".to_string(),
+            ));
         }
         AssetStatus::Scrapped => {
-            return Err(sqlx::Error::Decode("Asset is scrapped".into()));
+            return Err(InventoryError::InvalidState(
+                "Asset is scrapped".to_string(),
+            ));
         }
         _ => {}
     }

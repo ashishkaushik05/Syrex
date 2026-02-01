@@ -9,6 +9,7 @@ mod config;
 mod db;
 pub mod inventory;
 mod observability;
+pub mod storage;
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
@@ -39,15 +40,22 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         tracing::warn!("Failed to cleanup sessions on startup: {:?}", e);
     }
 
+    // 3.2 Initialize Storage Service
+    info!("Initializing storage service...");
+    let storage = storage::StorageService::new(&settings.storage).await;
+    info!("Storage service initialized.");
+
     // 4. Start Server
     let address = format!("{}:{}", settings.server.host, settings.server.port);
     info!("Starting server at {}", address);
 
     let pool_data = web::Data::new(pool);
+    let storage_data = web::Data::new(storage);
 
     HttpServer::new(move || {
         App::new()
             .app_data(pool_data.clone())
+            .app_data(storage_data.clone())
             .configure(api::configure)
     })
     .bind(&address)?

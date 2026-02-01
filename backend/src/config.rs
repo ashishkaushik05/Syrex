@@ -5,6 +5,7 @@ use serde::Deserialize;
 pub struct Settings {
     pub server: ServerSettings,
     pub database: DatabaseSettings,
+    pub storage: StorageSettings,
     pub log_level: String,
 }
 
@@ -23,6 +24,15 @@ pub struct DatabaseSettings {
     pub database_name: String,
     pub require_ssl: bool,
     pub max_connections: u32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StorageSettings {
+    pub endpoint_url: String,
+    pub region: String,
+    pub bucket_name: String,
+    pub access_key_id: String,
+    pub secret_access_key: Secret<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,6 +66,12 @@ impl Settings {
             .set_default("database.host", "127.0.0.1")?
             .set_default("database.port", 5432)?
             .set_default("database.database_name", "syrex")?
+            // Storage defaults (MinIO local)
+            .set_default("storage.endpoint_url", "http://127.0.0.1:9000")?
+            .set_default("storage.region", "us-east-1")?
+            .set_default("storage.bucket_name", "syrex-assets")?
+            .set_default("storage.access_key_id", "syrex")?
+            .set_default("storage.secret_access_key", "syrexpassword")?
             // Merge environment variables
             .add_source(Environment::with_prefix("SYREX").separator("__"));
 

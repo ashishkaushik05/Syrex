@@ -1,17 +1,91 @@
 use super::models::{CreateAssetRequest, SellAssetRequest, TransferAssetRequest};
 use super::service;
 use crate::auth::errors::AuthError;
-use crate::business::metadata::AssetId;
+use crate::business::metadata::{AssetId, ProductId};
+use crate::storage::StorageService;
+use actix_multipart::Multipart;
 use actix_web::{HttpResponse, Responder, web};
+use futures_util::StreamExt;
 use sqlx::PgPool;
 
 pub async fn create_asset(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateAssetRequest>,
+    storage: web::Data<StorageService>,
+    mut payload: Multipart,
 ) -> Result<impl Responder, AuthError> {
-    let asset = service::create_asset(&pool, req.into_inner())
+    let mut product_id: Option<ProductId> = None;
+    let mut serial_number: Option<String> = None;
+    let mut image_data: Option<(Vec<u8>, String)> = None;
+
+    // Parse multipart form data
+    while let Some(item) = payload.next().await {
+        let mut field =
+            item.map_err(|e| AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into())))?;
+        let content_disposition = field.content_disposition();
+        let field_name = content_disposition.get_name().unwrap_or("");
+
+        match field_name {
+            "product_id" => {
+                let mut bytes = Vec::new();
+                while let Some(chunk) = field.next().await {
+                    let data = chunk.map_err(|e| {
+                        AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                    })?;
+                    bytes.extend_from_slice(&data);
+                }
+                let id_str = String::from_utf8(bytes).map_err(|e| {
+                    AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                })?;
+                product_id = Some(ProductId(uuid::Uuid::parse_str(&id_str).map_err(|e| {
+                    AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                })?));
+            }
+            "serial_number" => {
+                let mut bytes = Vec::new();
+                while let Some(chunk) = field.next().await {
+                    let data = chunk.map_err(|e| {
+                        AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                    })?;
+                    bytes.extend_from_slice(&data);
+                }
+                serial_number = Some(String::from_utf8(bytes).map_err(|e| {
+                    AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                })?);
+            }
+            "image" => {
+                let filename = content_disposition
+                    .get_filename()
+                    .unwrap_or("image.jpg")
+                    .to_string();
+                let mut bytes = Vec::new();
+                while let Some(chunk) = field.next().await {
+                    let data = chunk.map_err(|e| {
+                        AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                    })?;
+                    bytes.extend_from_slice(&data);
+                }
+                image_data = Some((bytes, filename));
+            }
+            _ => {}
+        }
+    }
+
+    let product_id = product_id.ok_or_else(|| {
+        AuthError::DatabaseError(sqlx::Error::Decode("Missing product_id".into()))
+    })?;
+    let serial_number = serial_number.ok_or_else(|| {
+        AuthError::DatabaseError(sqlx::Error::Decode("Missing serial_number".into()))
+    })?;
+
+    let req = CreateAssetRequest {
+        product_id,
+        serial_number,
+        manufactured_at: None,
+    };
+
+    let asset = service::create_asset(&pool, &storage, req, image_data)
         .await
-        .map_err(AuthError::DatabaseError)?;
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
 
     Ok(HttpResponse::Ok().json(asset))
 }
@@ -22,7 +96,7 @@ pub async fn get_asset(
 ) -> Result<impl Responder, AuthError> {
     let asset = service::get_asset(&pool, &serial)
         .await
-        .map_err(AuthError::DatabaseError)?;
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
 
     match asset {
         Some(a) => Ok(HttpResponse::Ok().json(a)),
@@ -37,7 +111,7 @@ pub async fn transfer_asset(
 ) -> Result<impl Responder, AuthError> {
     let asset = service::transfer_asset(&pool, id.into_inner(), req.into_inner())
         .await
-        .map_err(AuthError::DatabaseError)?;
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
 
     Ok(HttpResponse::Ok().json(asset))
 }
@@ -49,7 +123,7 @@ pub async fn mark_sold(
 ) -> Result<impl Responder, AuthError> {
     let asset = service::mark_sold(&pool, id.into_inner(), req.into_inner())
         .await
-        .map_err(AuthError::DatabaseError)?;
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
 
     Ok(HttpResponse::Ok().json(asset))
 }

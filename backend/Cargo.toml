@@ -32,3 +32,6 @@ futures-util = "0.3"
 uuid = { version = "1.0", features = ["serde", "v4"] }
 chrono = { version = "0.4", features = ["serde"] }
 rust_decimal = { version = "1.40.0", features = ["db-postgres"] }
+aws-config = { version = "1.1", features = ["behavior-version-latest"] }
+aws-sdk-s3 = { version = "1.15", features = ["behavior-version-latest"] }
+actix-multipart = "0.6"
