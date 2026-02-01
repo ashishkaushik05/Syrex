@@ -69,3 +69,12 @@ pub struct ComplaintFilters {
     #[serde(flatten)]
     pub pagination: PaginationParams,
 }
+
+/// Complaint filter parameters with organization context
+#[derive(Debug, Deserialize)]
+pub struct ComplaintFiltersWithOrg {
+    pub org_id: crate::business::metadata::OrganizationId,
+    pub status: Option<String>,
+    pub page: Option<i64>,
+    pub page_size: Option<i64>,
+}

@@ -5,6 +5,7 @@ use std::fmt;
 pub enum ReportError {
     Database(sqlx::Error),
     Unauthorized(String),
+    Iam(crate::iam::errors::IamError),
 }
 
 impl fmt::Display for ReportError {
@@ -12,6 +13,7 @@ impl fmt::Display for ReportError {
         match self {
             ReportError::Database(e) => write!(f, "Database error: {}", e),
             ReportError::Unauthorized(msg) => write!(f, "Unauthorized: {}", msg),
+            ReportError::Iam(e) => write!(f, "IAM error: {}", e),
         }
     }
 }
@@ -21,6 +23,12 @@ impl std::error::Error for ReportError {}
 impl From<sqlx::Error> for ReportError {
     fn from(err: sqlx::Error) -> Self {
         ReportError::Database(err)
+    }
+}
+
+impl From<crate::iam::errors::IamError> for ReportError {
+    fn from(err: crate::iam::errors::IamError) -> Self {
+        ReportError::Iam(err)
     }
 }
 
@@ -35,6 +43,7 @@ impl ResponseError for ReportError {
             ReportError::Unauthorized(msg) => HttpResponse::Forbidden().json(serde_json::json!({
                 "error": msg
             })),
+            ReportError::Iam(e) => e.error_response(),
         }
     }
 }

@@ -721,7 +721,7 @@ Attachment system works with presigned URLs. Any entity can have attachments wit
 
 ## Goal
 
-Read-only analytics endpoints for dashboards.
+Read-only analytics endpoints for dashboards with IAM security.
 
 ## Tasks
 
@@ -732,12 +732,24 @@ Read-only analytics endpoints for dashboards.
 * [x] Asset failure rate (by product)
 * [x] Pure SQLx queries (compile-time checked)
 * [x] No business logic in reporting layer
+* [x] IAM guards for `report.view` permission
+  * [x] Organization context via `org_id` query parameter
+  * [x] Permission checks on all 5 endpoints
+  * [x] Proper error handling (401/403)
 
 ## Result
 
-5 reporting endpoints under `/api/v1/reports`. All read-only, no state mutations.
+5 reporting endpoints under `/api/v1/reports`. All read-only, no state mutations. All endpoints secured with `report.view` IAM permission checks.
+
+**Endpoints:**
+- `GET /api/v1/reports/inventory/stock?org_id=<uuid>`
+- `GET /api/v1/reports/complaints/summary?org_id=<uuid>`
+- `GET /api/v1/reports/complaints?org_id=<uuid>&status=<status>&page=<n>&page_size=<n>`
+- `GET /api/v1/reports/warranty/summary?org_id=<uuid>`
+- `GET /api/v1/reports/assets/failure-rate?org_id=<uuid>`
 
 ---
+
 
 ---
 

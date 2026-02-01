@@ -1,4 +1,5 @@
 use crate::auth::errors::AuthError;
+use actix_web::{HttpResponse, ResponseError};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -26,6 +27,30 @@ pub enum IamError {
 
     #[error("Database error: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+impl ResponseError for IamError {
+    fn error_response(&self) -> HttpResponse {
+        match self {
+            IamError::Forbidden(_) => HttpResponse::Forbidden().json(serde_json::json!({
+                "error": self.to_string()
+            })),
+            IamError::RoleNotFound
+            | IamError::PermissionNotFound
+            | IamError::UserNotFound
+            | IamError::OrgNotFound => HttpResponse::NotFound().json(serde_json::json!({
+                "error": self.to_string()
+            })),
+            IamError::RoleAlreadyExists | IamError::PermissionAlreadyExists => {
+                HttpResponse::Conflict().json(serde_json::json!({
+                    "error": self.to_string()
+                }))
+            }
+            IamError::Database(_) => HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "Internal server error"
+            })),
+        }
+    }
 }
 
 impl From<IamError> for AuthError {
