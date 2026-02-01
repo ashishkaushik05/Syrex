@@ -8,9 +8,9 @@ pub async fn insert_audit(pool: &PgPool, log: AuditLog) -> Result<AuditLog, sqlx
         AuditLog,
         r#"
         INSERT INTO audit_logs (
-            id, user_id, org_id, entity_type, entity_id, action, old_data, new_data, created_at
+            id, user_id, org_id, entity_type, entity_id, action, old_data, new_data
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING
             id as "id: _",
             user_id as "user_id: _",
@@ -35,8 +35,7 @@ pub async fn insert_audit(pool: &PgPool, log: AuditLog) -> Result<AuditLog, sqlx
         log.entity_id,
         log.action,
         log.old_data,
-        log.new_data,
-        log.created_at
+        log.new_data
     )
     .fetch_one(pool)
     .await
