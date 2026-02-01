@@ -31,6 +31,14 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let pool = db::init_pool(&settings.database).await?;
     info!("Database connection pipeline established.");
 
+    // 3.1 Cleanup expired sessions (Phase 5)
+    let pool_clone = pool.clone();
+    tokio::spawn(async move {
+        if let Err(e) = auth::service::cleanup_sessions(&pool_clone).await {
+            tracing::error!("Failed to cleanup sessions: {:?}", e);
+        }
+    });
+
     // 4. Start Server
     let address = format!("{}:{}", settings.server.host, settings.server.port);
     info!("Starting server at {}", address);

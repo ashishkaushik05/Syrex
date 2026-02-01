@@ -54,10 +54,22 @@ pub async fn login(pool: &PgPool, phone: &str, password: &str) -> Result<Session
         return Err(AuthError::InvalidCredentials); // Or explicit suspended error
     }
 
+    // 1. Session Rotation: Invalidate all existing sessions for this user
+    // This enforces "single active session" policy and prevents fixation
+    repo::delete_sessions_by_user(pool, user.id).await?;
+
     let token = generate_session_token();
     let expires_at = Utc::now() + Duration::days(SESSION_LENGTH_DAYS);
 
     repo::create_session(pool, user.id, token, expires_at).await
+}
+
+pub async fn cleanup_sessions(pool: &PgPool) -> Result<(), AuthError> {
+    let count = repo::delete_expired_sessions(pool).await?;
+    if count > 0 {
+        tracing::info!("Cleaned up {} expired sessions", count);
+    }
+    Ok(())
 }
 
 pub async fn verify_session(pool: &PgPool, token: &str) -> Result<Option<Session>, AuthError> {

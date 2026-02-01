@@ -165,3 +165,17 @@ pub async fn delete_session(pool: &PgPool, token: Uuid) -> Result<(), AuthError>
 
     Ok(())
 }
+
+pub async fn delete_sessions_by_user(pool: &PgPool, user_id: Uuid) -> Result<(), AuthError> {
+    sqlx::query!(r#"DELETE FROM sessions WHERE user_id = $1"#, user_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn delete_expired_sessions(pool: &PgPool) -> Result<u64, AuthError> {
+    let result = sqlx::query!(r#"DELETE FROM sessions WHERE expires_at <= NOW()"#)
+        .execute(pool)
+        .await?;
+    Ok(result.rows_affected())
+}
