@@ -1,7 +1,6 @@
-use crate::auth::models::Identity;
-use crate::business::metadata::{OrganizationId, UserId};
+use crate::iam::ReportViewGuard;
 use crate::reporting::{errors::ReportError, models::*, service};
-use actix_web::{HttpMessage, HttpRequest, HttpResponse, get, web};
+use actix_web::{HttpResponse, get, web};
 use sqlx::PgPool;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
@@ -20,30 +19,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 #[get("/inventory/stock")]
 async fn inventory_stock(
     pool: web::Data<PgPool>,
-    org_id: web::Query<OrganizationId>,
-    req: HttpRequest,
+    _auth: ReportViewGuard,
 ) -> Result<HttpResponse, ReportError> {
-    // IAM check for report.view permission
-    let identity = req
-        .extensions()
-        .get::<Identity>()
-        .cloned()
-        .ok_or_else(|| ReportError::Unauthorized("Authentication required".into()))?;
-
-    let allowed = crate::iam::service::can(
-        &pool,
-        UserId(identity.user_id),
-        org_id.into_inner(),
-        "report.view",
-    )
-    .await?;
-
-    if !allowed {
-        return Err(ReportError::Unauthorized(
-            "report.view permission required".into(),
-        ));
-    }
-
     let stock = service::get_inventory_stock(&pool).await?;
     Ok(HttpResponse::Ok().json(stock))
 }
@@ -53,30 +30,8 @@ async fn inventory_stock(
 #[get("/complaints/summary")]
 async fn complaint_summary(
     pool: web::Data<PgPool>,
-    org_id: web::Query<OrganizationId>,
-    req: HttpRequest,
+    _auth: ReportViewGuard,
 ) -> Result<HttpResponse, ReportError> {
-    // IAM check for report.view permission
-    let identity = req
-        .extensions()
-        .get::<Identity>()
-        .cloned()
-        .ok_or_else(|| ReportError::Unauthorized("Authentication required".into()))?;
-
-    let allowed = crate::iam::service::can(
-        &pool,
-        UserId(identity.user_id),
-        org_id.into_inner(),
-        "report.view",
-    )
-    .await?;
-
-    if !allowed {
-        return Err(ReportError::Unauthorized(
-            "report.view permission required".into(),
-        ));
-    }
-
     let summary = service::get_complaint_summary(&pool).await?;
     Ok(HttpResponse::Ok().json(summary))
 }
@@ -87,25 +42,8 @@ async fn complaint_summary(
 async fn complaint_list(
     pool: web::Data<PgPool>,
     query: web::Query<ComplaintFiltersWithOrg>,
-    req: HttpRequest,
+    _auth: ReportViewGuard,
 ) -> Result<HttpResponse, ReportError> {
-    // IAM check for report.view permission
-    let identity = req
-        .extensions()
-        .get::<Identity>()
-        .cloned()
-        .ok_or_else(|| ReportError::Unauthorized("Authentication required".into()))?;
-
-    let allowed =
-        crate::iam::service::can(&pool, UserId(identity.user_id), query.org_id, "report.view")
-            .await?;
-
-    if !allowed {
-        return Err(ReportError::Unauthorized(
-            "report.view permission required".into(),
-        ));
-    }
-
     let filters = ComplaintFilters {
         status: query.status.clone(),
         pagination: PaginationParams {
@@ -122,30 +60,8 @@ async fn complaint_list(
 #[get("/warranty/summary")]
 async fn warranty_summary(
     pool: web::Data<PgPool>,
-    org_id: web::Query<OrganizationId>,
-    req: HttpRequest,
+    _auth: ReportViewGuard,
 ) -> Result<HttpResponse, ReportError> {
-    // IAM check for report.view permission
-    let identity = req
-        .extensions()
-        .get::<Identity>()
-        .cloned()
-        .ok_or_else(|| ReportError::Unauthorized("Authentication required".into()))?;
-
-    let allowed = crate::iam::service::can(
-        &pool,
-        UserId(identity.user_id),
-        org_id.into_inner(),
-        "report.view",
-    )
-    .await?;
-
-    if !allowed {
-        return Err(ReportError::Unauthorized(
-            "report.view permission required".into(),
-        ));
-    }
-
     let summary = service::get_warranty_summary(&pool).await?;
     Ok(HttpResponse::Ok().json(summary))
 }
@@ -155,30 +71,8 @@ async fn warranty_summary(
 #[get("/assets/failure-rate")]
 async fn asset_failure_rate(
     pool: web::Data<PgPool>,
-    org_id: web::Query<OrganizationId>,
-    req: HttpRequest,
+    _auth: ReportViewGuard,
 ) -> Result<HttpResponse, ReportError> {
-    // IAM check for report.view permission
-    let identity = req
-        .extensions()
-        .get::<Identity>()
-        .cloned()
-        .ok_or_else(|| ReportError::Unauthorized("Authentication required".into()))?;
-
-    let allowed = crate::iam::service::can(
-        &pool,
-        UserId(identity.user_id),
-        org_id.into_inner(),
-        "report.view",
-    )
-    .await?;
-
-    if !allowed {
-        return Err(ReportError::Unauthorized(
-            "report.view permission required".into(),
-        ));
-    }
-
     let rates = service::get_asset_failure_rate(&pool).await?;
     Ok(HttpResponse::Ok().json(rates))
 }
