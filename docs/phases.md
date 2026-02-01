@@ -307,56 +307,138 @@ Inventory mathematically correct.
 
 ---
 
-# Phase 10 — Outlet / Distributor Management
+# ✅ Phase 10 — Outlet / Distributor Management
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
-Business partners.
+Introduce the Outlet/Distributor domain model to define "who owns stock" in the inventory system.
 
 ## Tasks
 
-* outlet model
-* legal info
-* GST / PAN / Aadhaar
-* bank details
-* hierarchy (distributor → dealer)
-* CRUD APIs
+* [x] Create `outlets` table with comprehensive fields (identity, contact, address, business docs, banking, hierarchy)
+* [x] Add constraints (GST uniqueness, parent FK) and indexes
+* [x] Implement outlet module (errors, models, repo, service, API)
+* [x] Create CRUD API endpoints (`POST`, `GET`, `PATCH`, `DELETE` at `/api/v1/outlets`)
+* [x] Add soft delete functionality with `deleted_at` column
+* [x] Implement pagination (limit/offset)
+* [x] Add composite index for hierarchical queries
+* [x] Verify all operations and constraints
+
+> **Status**: ✅ Completed.
+> Complete outlet management system with soft deletes, pagination, and production polish.
 
 ## Result
 
-Outlets own inventory.
+**Database**:
+- `outlets` table with all required fields
+- Unique GST constraint (for non-NULL values)
+- Parent-child hierarchy support via `parent_id`
+- Soft delete support with `deleted_at`
+- Auto-update `updated_at` trigger
+- Composite index: `(parent_id, created_at DESC) WHERE deleted_at IS NULL`
+
+**Module**: Complete outlet module at `src/outlet/`
+- Domain errors (`OutletError`)
+- Models (`Outlet`, `CreateOutletRequest`, `UpdateOutletRequest`, `ListOutletsQuery`)
+- Repository with SQLx compile-time queries
+- Service layer with validation and soft delete logic
+- API handlers with proper HTTP status codes
+
+**Features**:
+- ✅ CRUD operations (Create, Read, Update, Delete)
+- ✅ Soft delete (preserves historical data)
+- ✅ Restore deleted outlets
+- ✅ Hard delete (admin only)
+- ✅ Pagination with limit/offset
+- ✅ Filter by `include_deleted` parameter
+- ✅ GST uniqueness constraint enforced
+- ✅ Parent-child hierarchy working
 
 ## Tests
 
 * outlet CRUD
+* soft delete and restore
+* pagination
 
 ---
 
 ---
 
-# Phase 11 — Customer Complaint System
+# ✅ Phase 11 — Customer Complaint System
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
-Customer issue intake.
+Customer issue intake and lifecycle management with deterministic state machine.
 
 ## Tasks
 
-* complaint model
-* customer details
-* assigned ASI
-* assigned engineer
-* serial linkage
-* description
-* request type
+* [x] Extend metadata with `ComplaintId`, `ComplaintStatus`, `ComplaintRequestType`
+* [x] Create `complaints` table migration
+* [x] Implement complaint module (models, repo, service, errors, API)
+* [x] Enforce deterministic state machine transitions
+* [x] Add asset validation (no complaints on scrapped assets)
+* [x] Register complaint routes at `/api/v1/complaints`
+* [x] Extend `AuthError` with `Unauthorized` and `InvalidInput` variants
+
+> **Status**: ✅ Completed.
+> Production-ready complaint system with state machine enforcement and asset validation.
 
 ## Result
 
-Complaints tracked.
+**Metadata** (`src/business/metadata.rs`):
+- `ComplaintId`: Newtype wrapper for UUID-based identifiers
+- `ComplaintStatus`: State machine enum (Open → Investigating → Assigned → Resolved → Closed)
+- `ComplaintRequestType`: Categorization (Performance, Damage, Replacement, Other)
+
+**Database**:
+- `complaints` table with customer snapshot (denormalized)
+- Asset reference (required, FK to assets)
+- Outlet reference (optional, FK to outlets)
+- Assignment tracking (ASI, engineer)
+- Lifecycle status with timestamps
+- Performance indexes: asset_id, outlet_id, status, created_at, assigned_engineer
+- Composite index: `(asset_id, created_at DESC)`
+
+**Module**: Complete complaint module at `src/complaint/`
+- Domain errors (`ComplaintError`) with conversion to `AuthError`
+- Models (`Complaint`, `CreateComplaintRequest`, `AssignEngineerRequest`, `ListComplaintsQuery`)
+- Repository with pure SQL and compile-time checking
+- Service layer with business logic and state validation
+- API handlers with thin HTTP layer
+
+**State Machine**:
+- `Open` → `Investigating` → `Assigned` → `Resolved` → `Closed`
+- Rejection path: `Open` → `Rejected`
+- All transitions validated in service layer
+- No state skipping allowed
+
+**Business Rules**:
+- ✅ Customer name and phone required
+- ✅ Description cannot be empty
+- ✅ Asset must exist and not be scrapped
+- ✅ Only Open/Investigating complaints can be assigned
+- ✅ Only Assigned/Investigating complaints can be resolved
+- ✅ Only Open complaints can be rejected
+- ✅ Only Resolved complaints can be closed
+
+**API Endpoints**:
+- `POST /api/v1/complaints` - Create complaint
+- `GET /api/v1/complaints` - List with filters (asset_id, outlet_id, status, limit, offset)
+- `GET /api/v1/complaints/{id}` - Get by ID
+- `PATCH /api/v1/complaints/{id}/assign` - Assign engineer
+- `PATCH /api/v1/complaints/{id}/resolve` - Mark as resolved
+- `PATCH /api/v1/complaints/{id}/reject` - Reject complaint
+- `PATCH /api/v1/complaints/{id}/close` - Close complaint
 
 ## Tests
 
 * complaint lifecycle
+* state transitions
+* asset validation
 
 ---
 
@@ -413,52 +495,6 @@ Immutable events.
 * append-only audit table
 * middleware logging
 * transition logging
-
----
-
----
-
----
-
-# ✅ Phase 10 — Outlet / Distributor Management
-
-**Status:** ✅ **COMPLETE**
-
-## Goal
-
-Introduce the Outlet/Distributor domain model to define "who owns stock" in the inventory system.
-
-## Tasks
-
-* Create `outlets` table with comprehensive fields (identity, contact, address, business docs, banking, hierarchy)
-* Add constraints (GST uniqueness, parent FK) and indexes
-* Implement outlet module (errors, models, repo, service, API)
-* Create CRUD API endpoints (`POST`, `GET`, `PATCH`, `DELETE` at `/api/v1/outlets`)
-* Verify all operations and constraints
-
-## Result
-
-**Database**:
-- `outlets` table with all required fields
-- Unique GST constraint (for non-NULL values)
-- Parent-child hierarchy support via `parent_id`
-- Auto-update `updated_at` trigger
-
-**Module**: Complete outlet module at `src/outlet/`
-- Domain errors (`OutletError`)
-- Models (`Outlet`, `CreateOutletRequest`, `UpdateOutletRequest`)
-- Repository with SQLx compile-time queries
-- Service layer with validation
-- API handlers with proper HTTP status codes
-
-**Verification**: All CRUD operations tested and working:
-- ✅ Create distributor and dealer outlets
-- ✅ List all outlets (ordered by created_at DESC)
-- ✅ Get specific outlet
-- ✅ Update outlet fields
-- ✅ Delete outlet
-- ✅ GST uniqueness constraint enforced
-- ✅ Parent-child hierarchy working
 
 ---
 
