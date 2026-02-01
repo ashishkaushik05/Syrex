@@ -30,7 +30,7 @@ pub async fn login(
         .path("/")
         .http_only(true)
         .same_site(SameSite::Lax)
-        .secure(false) // TODO: true in prod
+        .secure(cfg!(not(debug_assertions))) // Auto-detect: true in prod (release), false in dev
         .max_age(Duration::days(7))
         .finish();
 
