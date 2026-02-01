@@ -1,4 +1,4 @@
-use super::models::{CreateOutletRequest, UpdateOutletRequest};
+use super::models::{CreateOutletRequest, ListOutletsQuery, UpdateOutletRequest};
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::OutletId;
@@ -30,10 +30,18 @@ pub async fn get_outlet(
     }
 }
 
-pub async fn list_outlets(pool: web::Data<PgPool>) -> Result<impl Responder, AuthError> {
-    let outlets = service::list_outlets(&pool)
-        .await
-        .map_err(|e| -> AuthError { e.into() })?;
+pub async fn list_outlets(
+    pool: web::Data<PgPool>,
+    query: web::Query<ListOutletsQuery>,
+) -> Result<impl Responder, AuthError> {
+    let outlets = service::list_outlets(
+        &pool,
+        query.limit,
+        query.offset,
+        query.include_deleted.unwrap_or(false),
+    )
+    .await
+    .map_err(|e| -> AuthError { e.into() })?;
 
     Ok(HttpResponse::Ok().json(outlets))
 }
@@ -61,6 +69,17 @@ pub async fn delete_outlet(
     Ok(HttpResponse::NoContent().finish())
 }
 
+pub async fn restore_outlet(
+    pool: web::Data<PgPool>,
+    id: web::Path<OutletId>,
+) -> Result<impl Responder, AuthError> {
+    service::restore_outlet(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::NoContent().finish())
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/outlets")
@@ -68,6 +87,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("", web::get().to(list_outlets))
             .route("/{id}", web::get().to(get_outlet))
             .route("/{id}", web::patch().to(update_outlet))
-            .route("/{id}", web::delete().to(delete_outlet)),
+            .route("/{id}", web::delete().to(delete_outlet))
+            .route("/{id}/restore", web::post().to(restore_outlet)),
     );
 }

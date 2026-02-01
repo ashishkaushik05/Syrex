@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE outlets\n        SET\n            name = COALESCE($2, name),\n            outlet_type = COALESCE($3, outlet_type),\n            phone = COALESCE($4, phone),\n            email = COALESCE($5, email),\n            address = COALESCE($6, address),\n            city = COALESCE($7, city),\n            state = COALESCE($8, state),\n            pincode = COALESCE($9, pincode),\n            pan_number = COALESCE($10, pan_number),\n            gst_number = COALESCE($11, gst_number),\n            aadhar_number = COALESCE($12, aadhar_number),\n            brand_name = COALESCE($13, brand_name),\n            sales_person_name = COALESCE($14, sales_person_name),\n            sales_person_number = COALESCE($15, sales_person_number),\n            account_holder_name = COALESCE($16, account_holder_name),\n            bank_name = COALESCE($17, bank_name),\n            bank_branch_name = COALESCE($18, bank_branch_name),\n            bank_account_number = COALESCE($19, bank_account_number),\n            ifsc_code = COALESCE($20, ifsc_code),\n            account_type = COALESCE($21, account_type)\n        WHERE id = $1\n        RETURNING\n            id as \"id: OutletId\",\n            name,\n            outlet_type as \"outlet_type: OutletType\",\n            phone,\n            email,\n            address,\n            city,\n            state,\n            pincode,\n            pan_number,\n            gst_number,\n            aadhar_number,\n            brand_name,\n            sales_person_name,\n            sales_person_number,\n            account_holder_name,\n            bank_name,\n            bank_branch_name,\n            bank_account_number,\n            ifsc_code,\n            account_type,\n            parent_id as \"parent_id: OutletId\",\n            created_at as \"created_at!\",\n            updated_at as \"updated_at!\"\n        ",
+  "query": "\n        SELECT\n            id as \"id: OutletId\",\n            name,\n            outlet_type as \"outlet_type: OutletType\",\n            phone,\n            email,\n            address,\n            city,\n            state,\n            pincode,\n            pan_number,\n            gst_number,\n            aadhar_number,\n            brand_name,\n            sales_person_name,\n            sales_person_number,\n            account_holder_name,\n            bank_name,\n            bank_branch_name,\n            bank_account_number,\n            ifsc_code,\n            account_type,\n            parent_id as \"parent_id: OutletId\",\n            created_at as \"created_at!\",\n            updated_at as \"updated_at!\",\n            deleted_at\n        FROM outlets\n        WHERE id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -122,31 +122,16 @@
         "ordinal": 23,
         "name": "updated_at!",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 24,
+        "name": "deleted_at",
+        "type_info": "Timestamptz"
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -173,8 +158,9 @@
       true,
       true,
       true,
+      true,
       true
     ]
   },
-  "hash": "f7224b22527c4ae45e25d59bdddfecf8a2841228475c85537422da7298bd8cbd"
+  "hash": "bb60caf19e159a7c12a9dc6ca7f6dd1793c6733f0fc95dd0c09c6bd514bf3cb6"
 }

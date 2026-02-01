@@ -54,7 +54,8 @@ pub async fn create_outlet(
             account_type,
             parent_id as "parent_id: OutletId",
             created_at as "created_at!",
-            updated_at as "updated_at!"
+            updated_at as "updated_at!",
+            deleted_at
         "#,
         id.0,
         req.name,
@@ -111,7 +112,8 @@ pub async fn get_outlet(pool: &PgPool, id: OutletId) -> Result<Option<Outlet>, s
             account_type,
             parent_id as "parent_id: OutletId",
             created_at as "created_at!",
-            updated_at as "updated_at!"
+            updated_at as "updated_at!",
+            deleted_at
         FROM outlets
         WHERE id = $1
         "#,
@@ -121,41 +123,95 @@ pub async fn get_outlet(pool: &PgPool, id: OutletId) -> Result<Option<Outlet>, s
     .await
 }
 
-pub async fn list_outlets(pool: &PgPool) -> Result<Vec<Outlet>, sqlx::Error> {
-    sqlx::query_as!(
-        Outlet,
-        r#"
-        SELECT
-            id as "id: OutletId",
-            name,
-            outlet_type as "outlet_type: OutletType",
-            phone,
-            email,
-            address,
-            city,
-            state,
-            pincode,
-            pan_number,
-            gst_number,
-            aadhar_number,
-            brand_name,
-            sales_person_name,
-            sales_person_number,
-            account_holder_name,
-            bank_name,
-            bank_branch_name,
-            bank_account_number,
-            ifsc_code,
-            account_type,
-            parent_id as "parent_id: OutletId",
-            created_at as "created_at!",
-            updated_at as "updated_at!"
-        FROM outlets
-        ORDER BY created_at DESC
-        "#
-    )
-    .fetch_all(pool)
-    .await
+pub async fn list_outlets(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+    include_deleted: bool,
+) -> Result<Vec<Outlet>, sqlx::Error> {
+    let limit = limit.unwrap_or(100).min(1000); // Default 100, max 1000
+    let offset = offset.unwrap_or(0);
+
+    if include_deleted {
+        sqlx::query_as!(
+            Outlet,
+            r#"
+            SELECT
+                id as "id: OutletId",
+                name,
+                outlet_type as "outlet_type: OutletType",
+                phone,
+                email,
+                address,
+                city,
+                state,
+                pincode,
+                pan_number,
+                gst_number,
+                aadhar_number,
+                brand_name,
+                sales_person_name,
+                sales_person_number,
+                account_holder_name,
+                bank_name,
+                bank_branch_name,
+                bank_account_number,
+                ifsc_code,
+                account_type,
+                parent_id as "parent_id: OutletId",
+                created_at as "created_at!",
+                updated_at as "updated_at!",
+                deleted_at
+            FROM outlets
+            ORDER BY created_at DESC
+            LIMIT $1 OFFSET $2
+            "#,
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await
+    } else {
+        sqlx::query_as!(
+            Outlet,
+            r#"
+            SELECT
+                id as "id: OutletId",
+                name,
+                outlet_type as "outlet_type: OutletType",
+                phone,
+                email,
+                address,
+                city,
+                state,
+                pincode,
+                pan_number,
+                gst_number,
+                aadhar_number,
+                brand_name,
+                sales_person_name,
+                sales_person_number,
+                account_holder_name,
+                bank_name,
+                bank_branch_name,
+                bank_account_number,
+                ifsc_code,
+                account_type,
+                parent_id as "parent_id: OutletId",
+                created_at as "created_at!",
+                updated_at as "updated_at!",
+                deleted_at
+            FROM outlets
+            WHERE deleted_at IS NULL
+            ORDER BY created_at DESC
+            LIMIT $1 OFFSET $2
+            "#,
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await
+    }
 }
 
 pub async fn update_outlet(
@@ -215,7 +271,8 @@ pub async fn update_outlet(
             account_type,
             parent_id as "parent_id: OutletId",
             created_at as "created_at!",
-            updated_at as "updated_at!"
+            updated_at as "updated_at!",
+            deleted_at
         "#,
         id.0,
         req.name,
@@ -243,11 +300,44 @@ pub async fn update_outlet(
     .await
 }
 
+// Soft delete - sets deleted_at timestamp
 pub async fn delete_outlet(pool: &PgPool, id: OutletId) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"
+        UPDATE outlets
+        SET deleted_at = NOW()
+        WHERE id = $1 AND deleted_at IS NULL
+        "#,
+        id.0
+    )
+    .execute(pool)
+    .await?;
+
+    Ok(())
+}
+
+// Hard delete - permanently removes outlet (admin only)
+pub async fn hard_delete_outlet(pool: &PgPool, id: OutletId) -> Result<(), sqlx::Error> {
     sqlx::query!(
         r#"
         DELETE FROM outlets
         WHERE id = $1
+        "#,
+        id.0
+    )
+    .execute(pool)
+    .await?;
+
+    Ok(())
+}
+
+// Restore soft-deleted outlet
+pub async fn restore_outlet(pool: &PgPool, id: OutletId) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"
+        UPDATE outlets
+        SET deleted_at = NULL
+        WHERE id = $1 AND deleted_at IS NOT NULL
         "#,
         id.0
     )

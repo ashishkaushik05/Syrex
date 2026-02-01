@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE outlets\n        SET deleted_at = NULL\n        WHERE id = $1 AND deleted_at IS NOT NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f418bbcb815198b68188dd86261a97cd515caf61f2eebd1ba6050453c176487e"
+}

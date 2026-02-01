@@ -25,8 +25,17 @@ pub async fn get_outlet(pool: &PgPool, id: OutletId) -> Result<Option<Outlet>, O
     Ok(repo::get_outlet(pool, id).await?)
 }
 
-pub async fn list_outlets(pool: &PgPool) -> Result<Vec<Outlet>, OutletError> {
-    Ok(repo::list_outlets(pool).await?)
+pub async fn list_outlets(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+    include_deleted: bool,
+) -> Result<Vec<Outlet>, OutletError> {
+    Ok(repo::list_outlets(pool, limit, offset, include_deleted).await?)
+}
+
+pub async fn restore_outlet(pool: &PgPool, id: OutletId) -> Result<(), OutletError> {
+    Ok(repo::restore_outlet(pool, id).await?)
 }
 
 pub async fn update_outlet(
