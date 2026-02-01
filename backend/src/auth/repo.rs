@@ -14,7 +14,7 @@ pub async fn create_user(
         r#"
         INSERT INTO users (phone, password_hash, status)
         VALUES ($1, $2, 'active')
-        RETURNING id, phone, status, created_at
+        RETURNING id, phone, name, email, avatar_url, status, created_at
         "#,
         phone,
         password_hash
@@ -42,7 +42,7 @@ pub async fn get_user_by_phone(
     // We purposefully split the model from the auth secret
     let result = sqlx::query!(
         r#"
-        SELECT id, phone, status, created_at, password_hash
+        SELECT id, phone, name, email, avatar_url, status, created_at, password_hash
         FROM users
         WHERE phone = $1
         "#,
@@ -56,12 +56,67 @@ pub async fn get_user_by_phone(
             User {
                 id: r.id,
                 phone: r.phone,
+                name: r.name,
+                email: r.email,
+                avatar_url: r.avatar_url,
                 status: r.status,
                 created_at: r.created_at,
             },
             secrecy::SecretString::new(r.password_hash),
         )
     }))
+}
+
+pub async fn get_user_by_id(pool: &PgPool, id: Uuid) -> Result<Option<User>, AuthError> {
+    let user = sqlx::query_as!(
+        User,
+        r#"
+        SELECT id, phone, name, email, avatar_url, status, created_at
+        FROM users
+        WHERE id = $1
+        "#,
+        id
+    )
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(user)
+}
+
+pub async fn update_user_profile(
+    pool: &PgPool,
+    id: Uuid,
+    name: Option<String>,
+    email: Option<String>,
+    avatar_url: Option<String>,
+) -> Result<User, AuthError> {
+    let user = sqlx::query_as!(
+        User,
+        r#"
+        UPDATE users
+        SET name = $1, email = $2, avatar_url = $3
+        WHERE id = $4
+        RETURNING id, phone, name, email, avatar_url, status, created_at
+        "#,
+        name,
+        email,
+        avatar_url,
+        id
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| {
+        if e.as_database_error()
+            .map_or(false, |db_err| db_err.is_unique_violation())
+        {
+            // Likely email collision
+            AuthError::UserAlreadyExists
+        } else {
+            AuthError::DatabaseError(e)
+        }
+    })?;
+
+    Ok(user)
 }
 
 pub async fn create_session(

@@ -1,0 +1,92 @@
+   Compiling backend v0.1.0 (/home/ashish/Documents/code/Syrex/backend)
+warning: unused import: `middleware::AuthMiddleware`
+ --> src/auth/mod.rs:8:9
+  |
+8 | pub use middleware::AuthMiddleware;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `AuthMiddleware` is never constructed
+  --> src/auth/middleware.rs:17:12
+   |
+17 | pub struct AuthMiddleware;
+   |            ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `AuthMiddlewareService` is never constructed
+  --> src/auth/middleware.rs:38:12
+   |
+38 | pub struct AuthMiddlewareService<S> {
+   |            ^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `user_id`, `expires_at`, and `created_at` are never read
+  --> src/auth/models.rs:52:9
+   |
+50 | pub struct Session {
+   |            ------- fields in this struct
+51 |     pub id: Uuid,
+52 |     pub user_id: Uuid,
+   |         ^^^^^^^
+53 |     pub expires_at: DateTime<Utc>,
+   |         ^^^^^^^^^^
+54 |     pub created_at: DateTime<Utc>,
+   |         ^^^^^^^^^^
+   |
+   = note: `Session` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `phone` is never read
+  --> src/auth/models.rs:60:9
+   |
+58 | pub struct Identity {
+   |            -------- field in this struct
+59 |     pub user_id: Uuid,
+60 |     pub phone: String,
+   |         ^^^^^
+   |
+   = note: `Identity` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `get_session` is never used
+   --> src/auth/repo.rs:145:14
+    |
+145 | pub async fn get_session(pool: &PgPool, token: Uuid) -> Result<Option<Session>, AuthError> {
+    |              ^^^^^^^^^^^
+
+warning: function `verify_session` is never used
+  --> src/auth/service.rs:63:14
+   |
+63 | pub async fn verify_session(pool: &PgPool, token: &str) -> Result<Option<Session>, AuthError> {
+   |              ^^^^^^^^^^^^^^
+
+warning: `backend` (bin "backend") generated 7 warnings (run `cargo fix --bin "backend"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.37s
+     Running `target/debug/backend`
+{"v":0,"name":"syrex-backend","msg":"Initializing database connection pool...","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:39:55.151770074Z","target":"backend","line":30,"file":"src/main.rs"}
+{"v":0,"name":"syrex-backend","msg":"sqlx::query","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:39:55.182438285Z","target":"sqlx::query","line":143,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.8.6/src/logger.rs","db.statement":"","elapsed":"1.021691ms","rows_affected":1,"rows_returned":1,"elapsed_secs":0.001021691,"summary":"SELECT 1"}
+{"v":0,"name":"syrex-backend","msg":"Database connection pipeline established.","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:39:55.182580781Z","target":"backend","line":32,"file":"src/main.rs"}
+{"v":0,"name":"syrex-backend","msg":"Starting server at 127.0.0.1:8080","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:39:55.182600891Z","target":"backend","line":36,"file":"src/main.rs"}
+{"v":0,"name":"syrex-backend","msg":"starting 16 workers","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:39:55.182887272Z","target":"actix_server::builder","line":310,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/builder.rs"}
+{"v":0,"name":"syrex-backend","msg":"Tokio runtime found; starting in existing Tokio runtime","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:39:55.182938984Z","target":"actix_server::server","line":192,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/server.rs"}
+{"v":0,"name":"syrex-backend","msg":"starting service: \"actix-web-service-127.0.0.1:8080\", workers: 16, listening on: 127.0.0.1:8080","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:39:55.182977155Z","target":"actix_server::server","line":197,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/server.rs"}
+{"v":0,"name":"syrex-backend","msg":"sqlx::query","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:06.801897963Z","target":"sqlx::query","line":143,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.8.6/src/logger.rs","summary":"INSERT INTO users (phone, …","rows_affected":1,"rows_returned":1,"db.statement":"\n\n\n        INSERT INTO users (phone, password_hash, status)\n        VALUES ($1, $2, 'active')\n        RETURNING id, phone, name, email, avatar_url, status, created_at\n        \n","elapsed":"2.602914ms","elapsed_secs":0.002602914}
+{"v":0,"name":"syrex-backend","msg":"sqlx::query","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:07.150440576Z","target":"sqlx::query","line":143,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.8.6/src/logger.rs","elapsed":"1.412488ms","db.statement":"\n\n\n        SELECT id, phone, name, email, avatar_url, status, created_at, password_hash\n        FROM users\n        WHERE phone = $1\n        \n","rows_returned":1,"elapsed_secs":0.001412488,"summary":"SELECT id, phone, name, …","rows_affected":1}
+{"v":0,"name":"syrex-backend","msg":"sqlx::query","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:07.567584819Z","target":"sqlx::query","line":143,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.8.6/src/logger.rs","summary":"INSERT INTO sessions (id, …","db.statement":"\n\n\n        INSERT INTO sessions (id, user_id, expires_at)\n        VALUES ($1::uuid, $2, $3)\n        RETURNING id, user_id, expires_at, created_at\n        \n","rows_affected":1,"rows_returned":1,"elapsed":"2.760019ms","elapsed_secs":0.002760019}
+{"v":0,"name":"syrex-backend","msg":"SIGTERM received; starting graceful shutdown","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.26908944Z","target":"actix_server::server","line":342,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/server.rs"}
+{"v":0,"name":"syrex-backend","msg":"accept thread stopped","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.26934835Z","target":"actix_server::accept","line":143,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/accept.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269433105Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269502642Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269431009Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269571098Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269590933Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.26965524Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269434186Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269436459Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269440213Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269431019Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269527284Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269867556Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269539182Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269597482Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269440228Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}
+{"v":0,"name":"syrex-backend","msg":"shutting down idle worker","level":30,"hostname":"ashish-Dell-G15-5511","pid":1587161,"time":"2026-02-01T10:40:36.269506535Z","target":"actix_server::worker","line":593,"file":"/home/ashish/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/actix-server-2.6.0/src/worker.rs"}

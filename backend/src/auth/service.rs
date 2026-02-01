@@ -1,5 +1,5 @@
 use super::errors::AuthError;
-use super::models::{NewUser, Session, User};
+use super::models::{NewUser, Session, UpdateProfileRequest, User, UserProfile};
 use super::repo;
 use argon2::{
     Argon2,
@@ -70,4 +70,32 @@ pub async fn logout(pool: &PgPool, token: &str) -> Result<(), AuthError> {
         repo::delete_session(pool, token_uuid).await?;
     }
     Ok(())
+}
+pub async fn get_profile(pool: &PgPool, user_id: Uuid) -> Result<UserProfile, AuthError> {
+    let user = repo::get_user_by_id(pool, user_id)
+        .await?
+        .ok_or(AuthError::InvalidCredentials)?; // Or a Not Found error, but creds usually implies user context
+    Ok(user.into())
+}
+
+pub async fn update_profile(
+    pool: &PgPool,
+    user_id: Uuid,
+    req: UpdateProfileRequest,
+) -> Result<UserProfile, AuthError> {
+    // 1. Fetch current user to manage partial updates
+    let current_user = repo::get_user_by_id(pool, user_id)
+        .await?
+        .ok_or(AuthError::InvalidCredentials)?;
+
+    // 2. Merge changes
+    // If req field is Some, use it. Else use current.
+    let name = req.name.or(current_user.name);
+    let email = req.email.or(current_user.email);
+    let avatar_url = req.avatar_url.or(current_user.avatar_url);
+
+    // 3. Update DB
+    let updated_user = repo::update_user_profile(pool, user_id, name, email, avatar_url).await?;
+
+    Ok(updated_user.into())
 }

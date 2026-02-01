@@ -7,8 +7,43 @@ use uuid::Uuid;
 pub struct User {
     pub id: Uuid,
     pub phone: String,
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub avatar_url: Option<String>,
     pub status: String,
     pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateProfileRequest {
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UserProfile {
+    pub id: Uuid,
+    pub phone: String,
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub avatar_url: Option<String>,
+    pub status: String,
+    pub created_at: DateTime<Utc>,
+}
+
+impl From<User> for UserProfile {
+    fn from(user: User) -> Self {
+        Self {
+            id: user.id,
+            phone: user.phone,
+            name: user.name,
+            email: user.email,
+            avatar_url: user.avatar_url,
+            status: user.status,
+            created_at: user.created_at,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -19,7 +54,7 @@ pub struct Session {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Identity {
     pub user_id: Uuid,
     pub phone: String,
