@@ -13,6 +13,7 @@ mod config;
 mod db;
 pub mod iam;
 pub mod inventory;
+pub mod middleware;
 mod observability;
 pub mod org;
 pub mod outlet;
@@ -76,9 +77,17 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     HttpServer::new(move || {
         App::new()
+            // Phase 20: Production Safety Middleware
+            .wrap(middleware::SecurityHeaders)
+            .wrap(middleware::RequestId)
+            .wrap(middleware::RequestLogger)
+            .wrap(middleware::RateLimiter::new())
+            .wrap(middleware::RequestTimeout::default())
+            // Application data
             .app_data(pool_data.clone())
             .app_data(storage_data.clone())
             .app_data(minio_data.clone())
+            // API routes
             .configure(api::configure)
     })
     .bind(&address)?
