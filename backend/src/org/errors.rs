@@ -26,7 +26,7 @@ pub enum OrgError {
 impl From<OrgError> for AuthError {
     fn from(err: OrgError) -> Self {
         match err {
-            OrgError::NotFound => AuthError::Unauthorized,
+            OrgError::NotFound => AuthError::NotFound,
             OrgError::InvalidData(msg) => AuthError::InvalidInput(msg),
             OrgError::ParentNotFound => {
                 AuthError::InvalidInput("Parent organization not found".to_string())

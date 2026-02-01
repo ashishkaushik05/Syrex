@@ -26,7 +26,7 @@ pub enum ComplaintError {
 impl From<ComplaintError> for AuthError {
     fn from(err: ComplaintError) -> Self {
         match err {
-            ComplaintError::NotFound => AuthError::Unauthorized,
+            ComplaintError::NotFound => AuthError::NotFound,
             ComplaintError::InvalidData(msg) => AuthError::InvalidInput(msg),
             ComplaintError::InvalidTransition(msg) => AuthError::InvalidInput(msg),
             ComplaintError::AssetNotFound => AuthError::InvalidInput("Asset not found".to_string()),

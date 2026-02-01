@@ -23,6 +23,9 @@ pub enum AuthError {
 
     #[error("Invalid input: {0}")]
     InvalidInput(String),
+
+    #[error("Not found")]
+    NotFound,
 }
 
 impl ResponseError for AuthError {
@@ -39,6 +42,9 @@ impl ResponseError for AuthError {
             AuthError::InvalidInput(msg) => {
                 HttpResponse::BadRequest().json(serde_json::json!({"error": msg}))
             }
+            AuthError::NotFound => {
+                HttpResponse::NotFound().json(serde_json::json!({"error": "Not found"}))
+            }
             AuthError::DatabaseError(_) | AuthError::HashError(_) => {
                 HttpResponse::InternalServerError()
                     .json(serde_json::json!({"error": "Internal server error"}))
@@ -53,6 +59,7 @@ impl ResponseError for AuthError {
             }
             AuthError::UserAlreadyExists => StatusCode::CONFLICT,
             AuthError::InvalidInput(_) => StatusCode::BAD_REQUEST,
+            AuthError::NotFound => StatusCode::NOT_FOUND,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
