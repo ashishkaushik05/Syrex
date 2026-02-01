@@ -47,6 +47,7 @@ impl From<User> for UserProfile {
 }
 
 #[derive(Debug)]
+#[allow(dead_code)]
 pub struct Session {
     pub id: Uuid,
     pub user_id: Uuid,
@@ -55,6 +56,7 @@ pub struct Session {
 }
 
 #[derive(Debug, Deserialize, Clone)]
+#[allow(dead_code)]
 pub struct Identity {
     pub user_id: Uuid,
     pub phone: String,

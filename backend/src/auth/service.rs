@@ -72,7 +72,10 @@ pub async fn cleanup_sessions(pool: &PgPool) -> Result<(), AuthError> {
     Ok(())
 }
 
-pub async fn verify_session(pool: &PgPool, token: &str) -> Result<Option<Session>, AuthError> {
+pub async fn verify_session(
+    pool: &PgPool,
+    token: &str,
+) -> Result<Option<(Session, User)>, AuthError> {
     let token_uuid = Uuid::parse_str(token).map_err(|_| AuthError::InvalidSession)?;
     repo::get_session(pool, token_uuid).await
 }

@@ -1,0 +1,82 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            s.id as s_id,\n            s.user_id as s_user_id,\n            s.expires_at as s_expires_at,\n            s.created_at as s_created_at,\n            u.id as u_id,\n            u.phone as u_phone,\n            u.name as u_name,\n            u.email as u_email,\n            u.avatar_url as u_avatar_url,\n            u.status as u_status,\n            u.created_at as u_created_at\n        FROM sessions s\n        JOIN users u ON s.user_id = u.id\n        WHERE s.id = $1::uuid AND s.expires_at > NOW() AND u.status = 'active'\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "s_user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "s_expires_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 3,
+        "name": "s_created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 4,
+        "name": "u_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "u_phone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "u_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "u_email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "u_avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "u_status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "u_created_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "8e2586e59d2dd3127bff7daae96b49189ab2407710b8a7a88c88c79006793417"
+}

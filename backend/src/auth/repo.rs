@@ -142,20 +142,49 @@ pub async fn create_session(
     Ok(session)
 }
 
-pub async fn get_session(pool: &PgPool, token: Uuid) -> Result<Option<Session>, AuthError> {
-    let session = sqlx::query_as!(
-        Session,
+pub async fn get_session(pool: &PgPool, token: Uuid) -> Result<Option<(Session, User)>, AuthError> {
+    let result = sqlx::query!(
         r#"
-        SELECT id, user_id, expires_at, created_at
-        FROM sessions
-        WHERE id = $1::uuid AND expires_at > NOW()
+        SELECT
+            s.id as s_id,
+            s.user_id as s_user_id,
+            s.expires_at as s_expires_at,
+            s.created_at as s_created_at,
+            u.id as u_id,
+            u.phone as u_phone,
+            u.name as u_name,
+            u.email as u_email,
+            u.avatar_url as u_avatar_url,
+            u.status as u_status,
+            u.created_at as u_created_at
+        FROM sessions s
+        JOIN users u ON s.user_id = u.id
+        WHERE s.id = $1::uuid AND s.expires_at > NOW() AND u.status = 'active'
         "#,
         token
     )
     .fetch_optional(pool)
     .await?;
 
-    Ok(session)
+    Ok(result.map(|r| {
+        (
+            Session {
+                id: r.s_id,
+                user_id: r.s_user_id,
+                expires_at: r.s_expires_at,
+                created_at: r.s_created_at,
+            },
+            User {
+                id: r.u_id,
+                phone: r.u_phone,
+                name: r.u_name,
+                email: r.u_email,
+                avatar_url: r.u_avatar_url,
+                status: r.u_status,
+                created_at: r.u_created_at,
+            },
+        )
+    }))
 }
 
 pub async fn delete_session(pool: &PgPool, token: Uuid) -> Result<(), AuthError> {
