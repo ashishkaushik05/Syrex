@@ -10,6 +10,7 @@ mod config;
 mod db;
 pub mod inventory;
 mod observability;
+pub mod org;
 pub mod outlet;
 pub mod storage;
 

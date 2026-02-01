@@ -1,0 +1,176 @@
+use super::models::{CreateOrgRequest, ListOrgsQuery, UpdateOrgRequest};
+use super::service;
+use crate::auth::errors::AuthError;
+use crate::business::metadata::OrganizationId;
+use actix_web::{HttpResponse, Responder, web};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+/// Purpose: Create a new organization
+/// Inputs: pool, request body
+/// Output: HTTP 201 with created organization
+/// Errors: 400 Bad Request, 500 Internal Server Error
+pub async fn create_org(
+    pool: web::Data<PgPool>,
+    req: web::Json<CreateOrgRequest>,
+) -> Result<impl Responder, AuthError> {
+    let org = service::create_org(&pool, req.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Created().json(org))
+}
+
+/// Purpose: Get organization by ID
+/// Inputs: pool, organization ID
+/// Output: HTTP 200 with organization or 404 Not Found
+/// Errors: 404 Not Found, 500 Internal Server Error
+pub async fn get_org(
+    pool: web::Data<PgPool>,
+    id: web::Path<OrganizationId>,
+) -> Result<impl Responder, AuthError> {
+    let org = service::get_org(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    match org {
+        Some(o) => Ok(HttpResponse::Ok().json(o)),
+        None => Ok(HttpResponse::NotFound().finish()),
+    }
+}
+
+/// Purpose: List organizations with optional filters
+/// Inputs: pool, query parameters
+/// Output: HTTP 200 with list of organizations
+/// Errors: 500 Internal Server Error
+pub async fn list_orgs(
+    pool: web::Data<PgPool>,
+    query: web::Query<ListOrgsQuery>,
+) -> Result<impl Responder, AuthError> {
+    let orgs = service::list_orgs(
+        &pool,
+        query.org_type,
+        query.parent_id,
+        query.include_deleted,
+        query.limit,
+        query.offset,
+    )
+    .await
+    .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(orgs))
+}
+
+/// Purpose: Update organization
+/// Inputs: pool, organization ID, update request
+/// Output: HTTP 200 with updated organization
+/// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
+pub async fn update_org(
+    pool: web::Data<PgPool>,
+    id: web::Path<OrganizationId>,
+    req: web::Json<UpdateOrgRequest>,
+) -> Result<impl Responder, AuthError> {
+    let org = service::update_org(&pool, id.into_inner(), req.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(org))
+}
+
+/// Purpose: Soft delete organization
+/// Inputs: pool, organization ID
+/// Output: HTTP 200 with deleted organization
+/// Errors: 404 Not Found, 500 Internal Server Error
+pub async fn delete_org(
+    pool: web::Data<PgPool>,
+    id: web::Path<OrganizationId>,
+) -> Result<impl Responder, AuthError> {
+    let org = service::delete_org(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(org))
+}
+
+/// Purpose: Assign user to organization
+/// Inputs: pool, organization ID, user ID
+/// Output: HTTP 204 No Content
+/// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
+pub async fn assign_user(
+    pool: web::Data<PgPool>,
+    path: web::Path<(OrganizationId, Uuid)>,
+) -> Result<impl Responder, AuthError> {
+    let (org_id, user_id) = path.into_inner();
+
+    service::assign_user(&pool, user_id, org_id)
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::NoContent().finish())
+}
+
+/// Purpose: Unassign user from organization
+/// Inputs: pool, organization ID, user ID
+/// Output: HTTP 204 No Content
+/// Errors: 500 Internal Server Error
+pub async fn unassign_user(
+    pool: web::Data<PgPool>,
+    path: web::Path<(OrganizationId, Uuid)>,
+) -> Result<impl Responder, AuthError> {
+    let (org_id, user_id) = path.into_inner();
+
+    service::unassign_user(&pool, user_id, org_id)
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::NoContent().finish())
+}
+
+/// Purpose: List users for organization
+/// Inputs: pool, organization ID
+/// Output: HTTP 200 with list of user IDs
+/// Errors: 500 Internal Server Error
+pub async fn list_users_for_org(
+    pool: web::Data<PgPool>,
+    id: web::Path<OrganizationId>,
+) -> Result<impl Responder, AuthError> {
+    let users = service::list_users_for_org(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(users))
+}
+
+/// Purpose: List organizations for user
+/// Inputs: pool, user ID
+/// Output: HTTP 200 with list of organizations
+/// Errors: 500 Internal Server Error
+pub async fn list_orgs_for_user(
+    pool: web::Data<PgPool>,
+    user_id: web::Path<Uuid>,
+) -> Result<impl Responder, AuthError> {
+    let orgs = service::list_orgs_for_user(&pool, user_id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(orgs))
+}
+
+/// Purpose: Configure organization routes
+/// Inputs: service config
+/// Output: Configured routes
+/// Errors: None
+pub fn configure(cfg: &mut web::ServiceConfig) {
+    cfg.service(
+        web::scope("/orgs")
+            .route("", web::post().to(create_org))
+            .route("", web::get().to(list_orgs))
+            .route("/{id}", web::get().to(get_org))
+            .route("/{id}", web::patch().to(update_org))
+            .route("/{id}", web::delete().to(delete_org))
+            .route("/{id}/users/{user_id}", web::post().to(assign_user))
+            .route("/{id}/users/{user_id}", web::delete().to(unassign_user))
+            .route("/{id}/users", web::get().to(list_users_for_org))
+            .route("/users/{user_id}", web::get().to(list_orgs_for_user)),
+    );
+}

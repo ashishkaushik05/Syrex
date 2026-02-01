@@ -76,6 +76,11 @@ pub struct AssetId(pub Uuid);
 #[sqlx(transparent)]
 pub struct ComplaintId(pub Uuid);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct OrganizationId(pub Uuid);
+
 // -----------------------------------------------------------------------------
 // Identity Enums
 // -----------------------------------------------------------------------------
@@ -341,3 +346,27 @@ pub enum ComplaintRequestType {
     Other,
 }
 impl_sqlx_enum_as_text!(ComplaintRequestType);
+
+// -----------------------------------------------------------------------------
+// Organization Enums
+// -----------------------------------------------------------------------------
+
+/// Organization hierarchy type
+/// Defines the structural level in the business hierarchy
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OrganizationType {
+    /// Top-level company entity
+    Company,
+    /// Geographic region
+    Region,
+    /// Sales/service outlet
+    Outlet,
+    /// Service management head
+    ServiceHead,
+    /// Fallback/default organization
+    Fallback,
+    /// Warehouse/storage facility
+    Warehouse,
+}
+impl_sqlx_enum_as_text!(OrganizationType);

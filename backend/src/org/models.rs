@@ -1,0 +1,51 @@
+use crate::business::metadata::{OrganizationId, OrganizationType};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+/// Organization domain model
+/// Represents a node in the business hierarchy
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Organization {
+    pub id: OrganizationId,
+    pub name: String,
+    #[serde(rename = "type")]
+    pub org_type: OrganizationType,
+    pub parent_id: Option<OrganizationId>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub deleted_at: Option<DateTime<Utc>>,
+}
+
+/// Create organization request
+#[derive(Debug, Deserialize)]
+pub struct CreateOrgRequest {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub org_type: OrganizationType,
+    pub parent_id: Option<OrganizationId>,
+}
+
+/// Update organization request
+#[derive(Debug, Deserialize)]
+pub struct UpdateOrgRequest {
+    pub name: Option<String>,
+    pub parent_id: Option<OrganizationId>,
+}
+
+/// User-organization assignment
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UserOrgAssignment {
+    pub user_id: Uuid,
+    pub org_id: OrganizationId,
+}
+
+/// Query parameters for listing organizations
+#[derive(Debug, Deserialize)]
+pub struct ListOrgsQuery {
+    pub org_type: Option<OrganizationType>,
+    pub parent_id: Option<OrganizationId>,
+    pub include_deleted: Option<bool>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}

@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            o.id as \"id: OrganizationId\",\n            o.name,\n            o.type as \"org_type: OrganizationType\",\n            o.parent_id as \"parent_id: OrganizationId\",\n            o.created_at as \"created_at!\",\n            o.updated_at as \"updated_at!\",\n            o.deleted_at\n        FROM organizations o\n        INNER JOIN user_org_assignments uoa ON o.id = uoa.org_id\n        WHERE uoa.user_id = $1 AND o.deleted_at IS NULL\n        ORDER BY o.created_at DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: OrganizationId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "org_type: OrganizationType",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "parent_id: OrganizationId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "updated_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "deleted_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "b3521de3f6205224f4e20688bd2cdb5bda652f85861f562eee32deb2a4870f35"
+}

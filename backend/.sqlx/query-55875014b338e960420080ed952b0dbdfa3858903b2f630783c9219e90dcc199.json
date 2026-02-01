@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT\n                    id as \"id: OrganizationId\",\n                    name,\n                    type as \"org_type: OrganizationType\",\n                    parent_id as \"parent_id: OrganizationId\",\n                    created_at as \"created_at!\",\n                    updated_at as \"updated_at!\",\n                    deleted_at\n                FROM organizations\n                WHERE deleted_at IS NULL\n                ORDER BY created_at DESC\n                LIMIT $1 OFFSET $2\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: OrganizationId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "org_type: OrganizationType",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "parent_id: OrganizationId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "updated_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "deleted_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "55875014b338e960420080ed952b0dbdfa3858903b2f630783c9219e90dcc199"
+}

@@ -22,6 +22,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .configure(crate::catalog::api::configure)
             .configure(crate::inventory::api::configure)
             .configure(crate::outlet::api::configure)
-            .configure(crate::complaint::api::configure),
+            .configure(crate::complaint::api::configure)
+            .configure(crate::org::api::configure),
     );
 }
