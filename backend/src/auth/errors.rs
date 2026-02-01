@@ -17,6 +17,12 @@ pub enum AuthError {
 
     #[error("Invalid session")]
     InvalidSession,
+
+    #[error("Unauthorized")]
+    Unauthorized,
+
+    #[error("Invalid input: {0}")]
+    InvalidInput(String),
 }
 
 impl ResponseError for AuthError {
@@ -24,11 +30,14 @@ impl ResponseError for AuthError {
         match self {
             AuthError::InvalidCredentials => HttpResponse::Unauthorized()
                 .json(serde_json::json!({"error": "Invalid credentials"})),
-            AuthError::InvalidSession => {
-                HttpResponse::Unauthorized().json(serde_json::json!({"error": "Invalid session"}))
+            AuthError::InvalidSession | AuthError::Unauthorized => {
+                HttpResponse::Unauthorized().json(serde_json::json!({"error": "Unauthorized"}))
             }
             AuthError::UserAlreadyExists => {
                 HttpResponse::Conflict().json(serde_json::json!({"error": "User already exists"}))
+            }
+            AuthError::InvalidInput(msg) => {
+                HttpResponse::BadRequest().json(serde_json::json!({"error": msg}))
             }
             AuthError::DatabaseError(_) | AuthError::HashError(_) => {
                 HttpResponse::InternalServerError()
@@ -39,8 +48,11 @@ impl ResponseError for AuthError {
 
     fn status_code(&self) -> StatusCode {
         match self {
-            AuthError::InvalidCredentials | AuthError::InvalidSession => StatusCode::UNAUTHORIZED,
+            AuthError::InvalidCredentials | AuthError::InvalidSession | AuthError::Unauthorized => {
+                StatusCode::UNAUTHORIZED
+            }
             AuthError::UserAlreadyExists => StatusCode::CONFLICT,
+            AuthError::InvalidInput(_) => StatusCode::BAD_REQUEST,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }

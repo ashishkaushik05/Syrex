@@ -1,0 +1,139 @@
+use super::models::{AssignEngineerRequest, CreateComplaintRequest, ListComplaintsQuery};
+use super::service;
+use crate::auth::errors::AuthError;
+use crate::business::metadata::ComplaintId;
+use actix_web::{HttpResponse, Responder, web};
+use sqlx::PgPool;
+
+/// Purpose: Create a new complaint
+/// Inputs: pool, request body
+/// Output: HTTP 201 with created complaint
+/// Errors: 400 Bad Request, 500 Internal Server Error
+pub async fn create_complaint(
+    pool: web::Data<PgPool>,
+    req: web::Json<CreateComplaintRequest>,
+) -> Result<impl Responder, AuthError> {
+    let complaint = service::create_complaint(&pool, req.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Created().json(complaint))
+}
+
+/// Purpose: Get complaint by ID
+/// Inputs: pool, complaint ID
+/// Output: HTTP 200 with complaint or 404 Not Found
+/// Errors: 404 Not Found, 500 Internal Server Error
+pub async fn get_complaint(
+    pool: web::Data<PgPool>,
+    id: web::Path<ComplaintId>,
+) -> Result<impl Responder, AuthError> {
+    let complaint = service::get_complaint(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    match complaint {
+        Some(c) => Ok(HttpResponse::Ok().json(c)),
+        None => Ok(HttpResponse::NotFound().finish()),
+    }
+}
+
+/// Purpose: List complaints with optional filters
+/// Inputs: pool, query parameters
+/// Output: HTTP 200 with list of complaints
+/// Errors: 500 Internal Server Error
+pub async fn list_complaints(
+    pool: web::Data<PgPool>,
+    query: web::Query<ListComplaintsQuery>,
+) -> Result<impl Responder, AuthError> {
+    let complaints = service::list_complaints(
+        &pool,
+        query.asset_id,
+        query.outlet_id,
+        query.status,
+        query.limit,
+        query.offset,
+    )
+    .await
+    .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(complaints))
+}
+
+/// Purpose: Assign engineer to complaint
+/// Inputs: pool, complaint ID, assignment request
+/// Output: HTTP 200 with updated complaint
+/// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
+pub async fn assign_engineer(
+    pool: web::Data<PgPool>,
+    id: web::Path<ComplaintId>,
+    req: web::Json<AssignEngineerRequest>,
+) -> Result<impl Responder, AuthError> {
+    let complaint = service::assign_engineer(&pool, id.into_inner(), req.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(complaint))
+}
+
+/// Purpose: Resolve complaint
+/// Inputs: pool, complaint ID
+/// Output: HTTP 200 with updated complaint
+/// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
+pub async fn resolve_complaint(
+    pool: web::Data<PgPool>,
+    id: web::Path<ComplaintId>,
+) -> Result<impl Responder, AuthError> {
+    let complaint = service::resolve_complaint(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(complaint))
+}
+
+/// Purpose: Reject complaint
+/// Inputs: pool, complaint ID
+/// Output: HTTP 200 with updated complaint
+/// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
+pub async fn reject_complaint(
+    pool: web::Data<PgPool>,
+    id: web::Path<ComplaintId>,
+) -> Result<impl Responder, AuthError> {
+    let complaint = service::reject_complaint(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(complaint))
+}
+
+/// Purpose: Close complaint
+/// Inputs: pool, complaint ID
+/// Output: HTTP 200 with updated complaint
+/// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
+pub async fn close_complaint(
+    pool: web::Data<PgPool>,
+    id: web::Path<ComplaintId>,
+) -> Result<impl Responder, AuthError> {
+    let complaint = service::close_complaint(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(complaint))
+}
+
+/// Purpose: Configure complaint routes
+/// Inputs: service config
+/// Output: Configured routes
+/// Errors: None
+pub fn configure(cfg: &mut web::ServiceConfig) {
+    cfg.service(
+        web::scope("/complaints")
+            .route("", web::post().to(create_complaint))
+            .route("", web::get().to(list_complaints))
+            .route("/{id}", web::get().to(get_complaint))
+            .route("/{id}/assign", web::patch().to(assign_engineer))
+            .route("/{id}/resolve", web::patch().to(resolve_complaint))
+            .route("/{id}/reject", web::patch().to(reject_complaint))
+            .route("/{id}/close", web::patch().to(close_complaint)),
+    );
+}

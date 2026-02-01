@@ -71,6 +71,11 @@ pub struct ClaimId(pub Uuid);
 #[sqlx(transparent)]
 pub struct AssetId(pub Uuid);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct ComplaintId(pub Uuid);
+
 // -----------------------------------------------------------------------------
 // Identity Enums
 // -----------------------------------------------------------------------------
@@ -286,3 +291,53 @@ pub enum WorkItemStatus {
     Cancelled,
 }
 impl_sqlx_enum_as_text!(WorkItemStatus);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum WarrantyStatus {
+    #[default]
+    Active,
+    Expired,
+    Claimed,
+    Void,
+}
+impl_sqlx_enum_as_text!(WarrantyStatus);
+
+// -----------------------------------------------------------------------------
+// Complaint Enums
+// -----------------------------------------------------------------------------
+
+/// Complaint lifecycle status
+/// Deterministic state machine - no skipping states
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ComplaintStatus {
+    /// Initial state - complaint registered
+    Open,
+    /// Under investigation by ASI/engineer
+    Investigating,
+    /// Engineer assigned, work in progress
+    Assigned,
+    /// Issue resolved, awaiting closure
+    Resolved,
+    /// Complaint rejected (invalid/duplicate)
+    Rejected,
+    /// Final state - complaint closed
+    Closed,
+}
+impl_sqlx_enum_as_text!(ComplaintStatus);
+
+/// Type of customer request
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ComplaintRequestType {
+    /// Battery performance issues
+    Performance,
+    /// Physical damage to battery
+    Damage,
+    /// Request for replacement
+    Replacement,
+    /// Other issues
+    Other,
+}
+impl_sqlx_enum_as_text!(ComplaintRequestType);

@@ -1,0 +1,132 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO complaints (\n            id, asset_id, outlet_id,\n            customer_name, customer_phone, alternate_phone,\n            address, city, state, pincode,\n            description, request_type,\n            assigned_asi, assigned_engineer,\n            status\n        )\n        VALUES (\n            $1, $2, $3,\n            $4, $5, $6,\n            $7, $8, $9, $10,\n            $11, $12,\n            $13, $14,\n            $15\n        )\n        RETURNING\n            id as \"id: ComplaintId\",\n            asset_id as \"asset_id: AssetId\",\n            outlet_id as \"outlet_id: OutletId\",\n            customer_name,\n            customer_phone,\n            alternate_phone,\n            address,\n            city,\n            state,\n            pincode,\n            description,\n            request_type as \"request_type: ComplaintRequestType\",\n            assigned_asi,\n            assigned_engineer,\n            status as \"status: ComplaintStatus\",\n            created_at as \"created_at!\",\n            updated_at as \"updated_at!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ComplaintId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "asset_id: AssetId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "outlet_id: OutletId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "customer_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "customer_phone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "alternate_phone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "address",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "city",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "pincode",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "request_type: ComplaintRequestType",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "assigned_asi",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 13,
+        "name": "assigned_engineer",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 14,
+        "name": "status: ComplaintStatus",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 15,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 16,
+        "name": "updated_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "47305081beeb75c79b5333bb4bfcbb6a5427c917a6ee3c652dc5f8cf730fca66"
+}

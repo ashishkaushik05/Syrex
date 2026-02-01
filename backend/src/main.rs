@@ -5,6 +5,7 @@ mod api;
 mod auth; // Internal auth module
 pub mod business;
 pub mod catalog;
+pub mod complaint;
 mod config;
 mod db;
 pub mod inventory;
