@@ -19,6 +19,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 
     cfg.service(
         web::scope("/api/v1")
+            .wrap(crate::auth::middleware::AuthMiddleware)
             .configure(crate::catalog::api::configure)
             .configure(crate::inventory::api::configure)
             .configure(crate::outlet::api::configure)
