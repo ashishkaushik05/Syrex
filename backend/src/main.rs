@@ -9,6 +9,7 @@ mod config;
 mod db;
 pub mod inventory;
 mod observability;
+pub mod outlet;
 pub mod storage;
 
 #[tokio::main]

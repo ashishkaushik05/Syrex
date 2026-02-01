@@ -418,7 +418,52 @@ Immutable events.
 
 ---
 
+---
+
+# ✅ Phase 10 — Outlet / Distributor Management
+
+**Status:** ✅ **COMPLETE**
+
+## Goal
+
+Introduce the Outlet/Distributor domain model to define "who owns stock" in the inventory system.
+
+## Tasks
+
+* Create `outlets` table with comprehensive fields (identity, contact, address, business docs, banking, hierarchy)
+* Add constraints (GST uniqueness, parent FK) and indexes
+* Implement outlet module (errors, models, repo, service, API)
+* Create CRUD API endpoints (`POST`, `GET`, `PATCH`, `DELETE` at `/api/v1/outlets`)
+* Verify all operations and constraints
+
+## Result
+
+**Database**:
+- `outlets` table with all required fields
+- Unique GST constraint (for non-NULL values)
+- Parent-child hierarchy support via `parent_id`
+- Auto-update `updated_at` trigger
+
+**Module**: Complete outlet module at `src/outlet/`
+- Domain errors (`OutletError`)
+- Models (`Outlet`, `CreateOutletRequest`, `UpdateOutletRequest`)
+- Repository with SQLx compile-time queries
+- Service layer with validation
+- API handlers with proper HTTP status codes
+
+**Verification**: All CRUD operations tested and working:
+- ✅ Create distributor and dealer outlets
+- ✅ List all outlets (ordered by created_at DESC)
+- ✅ Get specific outlet
+- ✅ Update outlet fields
+- ✅ Delete outlet
+- ✅ GST uniqueness constraint enforced
+- ✅ Parent-child hierarchy working
+
+---
+
 # 🔵 WORKFLOW ENGINE
+
 
 Now orchestration.
 
