@@ -58,14 +58,19 @@ pub async fn transfer_asset(
 
     let from_outlet = current_asset.current_outlet_id;
 
+    // Guard: Cannot transfer if Scrapped or Sold
+    match current_asset.status {
+        AssetStatus::Scrapped | AssetStatus::Sold => {
+            return Err(sqlx::Error::Decode("Asset is sold or scrapped".into()));
+        }
+        _ => {}
+    }
+
     // 2. Update Asset
     let updated_asset = repo::update_asset_status(
         &mut *tx,
         id,
-        AssetStatus::InTransit, // Set to InTransit during transfer? Or just move it.
-        // For simple foundation, let's assume direct transfer for now, or InStock at new location.
-        // User requirements said "Move them across outlets".
-        // Let's set status to InStock at new outlet.
+        AssetStatus::InStock, // Reset to InStock at new location
         Some(req.to_outlet_id),
     )
     .await?;
@@ -95,6 +100,17 @@ pub async fn mark_sold(
     let current_asset = repo::get_asset_by_id(&mut *tx, id)
         .await?
         .ok_or(sqlx::Error::RowNotFound)?;
+
+    // Guard: Cannot sell if already Sold or Scrapped
+    match current_asset.status {
+        AssetStatus::Sold => {
+            return Err(sqlx::Error::Decode("Asset already sold".into()));
+        }
+        AssetStatus::Scrapped => {
+            return Err(sqlx::Error::Decode("Asset is scrapped".into()));
+        }
+        _ => {}
+    }
 
     // 1. Update Asset
     let updated_asset = repo::update_asset_status(

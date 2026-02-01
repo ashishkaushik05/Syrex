@@ -2,8 +2,6 @@
 set -e
 
 
-cd backend
-
 echo "Building backend..."
 cargo build --quiet
 
@@ -35,7 +33,7 @@ PRODUCT_RES=$(curl -s -X POST http://localhost:8080/api/v1/products \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Verification Battery",
-    "category": "floating",
+    "category": "inverter_battery",
     "base_price": 5000,
     "tax_percentage": 18,
     "threshold": 10,

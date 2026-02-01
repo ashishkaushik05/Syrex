@@ -41,7 +41,7 @@ pub async fn create_product(
         "#,
         id.0,
         req.name,
-        req.category as ProductCategory,
+        req.category.to_string(),
         req.description,
         req.base_price,
         req.tax_percentage,

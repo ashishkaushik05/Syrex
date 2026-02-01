@@ -32,6 +32,13 @@ macro_rules! impl_sqlx_enum_as_text {
                 Ok(serde_json::from_str(&s)?)
             }
         }
+
+        impl std::fmt::Display for $t {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                let s = serde_json::to_string(self).map_err(|_| std::fmt::Error)?;
+                write!(f, "{}", s.trim_matches('"'))
+            }
+        }
     };
 }
 
