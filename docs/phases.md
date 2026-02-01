@@ -452,17 +452,61 @@ Now that data exists, secure it.
 
 ---
 
-# Phase 12 — Organization Structure
+# ✅ Phase 12 — Organization Structure (Hierarchy Only)
+
+**Status:** ✅ **COMPLETE**
 
 ## Goal
 
-Hierarchy only.
+Structural modeling of business ownership and responsibility. Pure hierarchy, no permissions.
 
 ## Tasks
 
-* org nodes
-* parent-child tree
-* user assignments
+* [x] Extend metadata with `OrganizationId` and `OrganizationType`
+* [x] Create `organizations` table with hierarchy support (parent_id)
+* [x] Create `user_org_assignments` table (many-to-many)
+* [x] Add unique constraint for single root company
+* [x] Implement org module (models, repo, service, errors, API)
+* [x] Enforce cycle detection and parent validation
+* [x] Implement soft delete logic
+* [x] Register routes at `/api/v1/orgs`
+
+> **Status**: ✅ Completed.
+> Implemented pure structural hierarchy with cycle detection and assignment management.
+
+## Result
+
+**Metadata**:
+- `OrganizationId`: Newtype wrapper
+- `OrganizationType`: Company, Region, Outlet, ServiceHead, Fallback, Warehouse
+
+**Database**:
+- `organizations` table: id, name, type, parent_id, timestamps, deleted_at
+- `user_org_assignments` table: user_id, org_id (PK)
+- Unique constraint: Only one active `company` type allowed
+- Indexes: parent_id, type, deleted_at, user_id, org_id
+
+**Module**: Complete org module at `src/org/`
+- Domain errors (`OrgError`) mapped to `AuthError` (reusing NotFound)
+- Models (`Organization`, `CreateOrgRequest`, `UserOrgAssignment`)
+- Repository with pure SQL operations
+- Service layer with **cycle detection** (BFS/DFS check)
+- API handlers for CRUD and assignments
+
+**Features**:
+- ✅ Create/Update/Delete organizations
+- ✅ Assign/Unassign users to organizations
+- ✅ List organizations (with filters & recursion support via parent_id)
+- ✅ List users for an org / List orgs for a user
+- ✅ Prevent self-parenting and circular hierarchies
+- ✅ Soft delete support
+
+## Tests
+
+* org creation and hierarchy
+* cycle detection
+* user assignment
+* logical constraints
 
 ---
 
