@@ -1,5 +1,24 @@
 use serde::{Deserialize, Serialize};
-use std::fmt;
+use uuid::Uuid;
+
+// -----------------------------------------------------------------------------
+// Newtype IDs (Type Safety)
+// -----------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct UserId(pub Uuid);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct OutletId(pub Uuid);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ProductId(pub Uuid);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ClaimId(pub Uuid);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AssetId(pub Uuid);
 
 // -----------------------------------------------------------------------------
 // Identity Enums
@@ -80,11 +99,14 @@ pub enum OutletType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProductCategory {
+    AutomotiveBattery,
+    ERickshawBattery,
     InverterBattery,
-    AutoBattery,
     SolarBattery,
-    Ups,
-    HomeInverter,
+    TallTubularBattery,
+    Charger,
+    LithiumBattery,
+    LithiumEss,
 }
 
 // -----------------------------------------------------------------------------
@@ -130,10 +152,12 @@ pub enum AssetCondition {
 #[serde(rename_all = "snake_case")]
 pub enum ClaimStatus {
     Initiated,
-    Received,
+    ReceivedAtOutlet,
+    ReceivedAtWarehouse,
     Testing,
     Approved,
     Rejected,
+    ReplacementIssued,
     Settled,
     Closed,
 }
@@ -190,20 +214,4 @@ pub enum WorkItemStatus {
     Rejected,
     Completed,
     Cancelled,
-}
-
-// -----------------------------------------------------------------------------
-// Display Implementations (Optional but helpful)
-// -----------------------------------------------------------------------------
-
-impl fmt::Display for UserRole {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
-    }
-}
-
-impl fmt::Display for ClaimStatus {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
-    }
 }
