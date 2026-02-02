@@ -34,18 +34,18 @@ pub async fn list_products(
     pool: web::Data<PgPool>,
     query: web::Query<ListProductsQuery>,
 ) -> Result<impl Responder, AuthError> {
+    let limit = query.limit.unwrap_or(20).clamp(1, 100);
+    let offset = query.offset.unwrap_or(0).max(0);
+
     let (products, total) = service::list_products(
         &pool,
         query.category,
         query.search.clone(),
-        query.limit,
-        query.offset,
+        Some(limit),
+        Some(offset),
     )
     .await
     .map_err(AuthError::DatabaseError)?;
-
-    let limit = query.limit.unwrap_or(20).min(100);
-    let offset = query.offset.unwrap_or(0);
 
     let response = crate::common::models::PaginatedResponse {
         data: products,

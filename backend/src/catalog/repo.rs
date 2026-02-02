@@ -79,7 +79,7 @@ pub async fn get_product(pool: &PgPool, id: ProductId) -> Result<Option<Product>
             created_at,
             updated_at
         FROM products
-        WHERE id = $1
+        WHERE id = $1 AND deleted_at IS NULL
         "#,
         id.0
     )
@@ -95,34 +95,25 @@ pub async fn list_products(
     offset: i64,
 ) -> Result<(Vec<Product>, i64), sqlx::Error> {
     let mut conditions = Vec::new();
+    conditions.push("deleted_at IS NULL");
 
     // 1. Build conditions
     if category.is_some() {
         conditions.push("category = $1");
     }
-    if let Some(_s) = search {
-        let idx = if category.is_some() { 2 } else { 1 };
-        conditions.push(format!("(name ILIKE ${} OR brand_name ILIKE ${})", idx, idx).leak());
-    }
-
-    let where_clause = if conditions.is_empty() {
-        String::new()
-    } else {
-        format!("WHERE {}", conditions.join(" AND "))
-    };
+    // ... rest of conditions construction is slightly different since we're using macros below
+    // Actually, macros are hardcoded. I need to update the queries in list_products (Part 2: Count) manually.
 
     // 2. Count query
-    let count_query = format!("SELECT COUNT(*) as count FROM products {}", where_clause);
-
     let total: i64 = if category.is_none() && search.is_none() {
-        sqlx::query_scalar("SELECT COUNT(*) as \"count!\" FROM products")
+        sqlx::query_scalar("SELECT COUNT(*) as \"count!\" FROM products WHERE deleted_at IS NULL")
             .fetch_one(pool)
             .await?
     } else if let Some(cat) = category {
         if let Some(s) = search {
             let pattern = format!("%{}%", s);
             sqlx::query_scalar!(
-                r#"SELECT COUNT(*) as "count!" FROM products WHERE category = $1 AND (name ILIKE $2 OR brand_name ILIKE $2)"#,
+                r#"SELECT COUNT(*) as "count!" FROM products WHERE deleted_at IS NULL AND category = $1 AND (name ILIKE $2 OR brand_name ILIKE $2)"#,
                 cat.to_string(), // Enum as text
                 pattern
             )
@@ -130,7 +121,7 @@ pub async fn list_products(
             .await?
         } else {
             sqlx::query_scalar!(
-                r#"SELECT COUNT(*) as "count!" FROM products WHERE category = $1"#,
+                r#"SELECT COUNT(*) as "count!" FROM products WHERE deleted_at IS NULL AND category = $1"#,
                 cat.to_string()
             )
             .fetch_one(pool)
@@ -139,7 +130,7 @@ pub async fn list_products(
     } else if let Some(s) = search {
         let pattern = format!("%{}%", s);
         sqlx::query_scalar!(
-            r#"SELECT COUNT(*) as "count!" FROM products WHERE name ILIKE $1 OR brand_name ILIKE $1"#,
+            r#"SELECT COUNT(*) as "count!" FROM products WHERE deleted_at IS NULL AND (name ILIKE $1 OR brand_name ILIKE $1)"#,
             pattern
         )
         .fetch_one(pool)
@@ -159,6 +150,7 @@ pub async fn list_products(
                 brand_name, dimensions, filled_weight, warranty_months, grace_months,
                 created_at, updated_at
             FROM products
+            WHERE deleted_at IS NULL
             ORDER BY created_at DESC
             LIMIT $1 OFFSET $2
             "#,
@@ -179,7 +171,7 @@ pub async fn list_products(
                     brand_name, dimensions, filled_weight, warranty_months, grace_months,
                     created_at, updated_at
                 FROM products
-                WHERE category = $1 AND (name ILIKE $2 OR brand_name ILIKE $2)
+                WHERE deleted_at IS NULL AND category = $1 AND (name ILIKE $2 OR brand_name ILIKE $2)
                 ORDER BY created_at DESC
                 LIMIT $3 OFFSET $4
                 "#,
@@ -200,7 +192,7 @@ pub async fn list_products(
                     brand_name, dimensions, filled_weight, warranty_months, grace_months,
                     created_at, updated_at
                 FROM products
-                WHERE category = $1
+                WHERE deleted_at IS NULL AND category = $1
                 ORDER BY created_at DESC
                 LIMIT $2 OFFSET $3
                 "#,
@@ -222,7 +214,7 @@ pub async fn list_products(
                 brand_name, dimensions, filled_weight, warranty_months, grace_months,
                 created_at, updated_at
             FROM products
-            WHERE name ILIKE $1 OR brand_name ILIKE $1
+            WHERE deleted_at IS NULL AND (name ILIKE $1 OR brand_name ILIKE $1)
             ORDER BY created_at DESC
             LIMIT $2 OFFSET $3
             "#,
@@ -275,7 +267,7 @@ pub async fn update_product(
             warranty_months = COALESCE($12, warranty_months),
             grace_months = COALESCE($13, grace_months),
             updated_at = NOW()
-        WHERE id = $14
+        WHERE id = $14 AND deleted_at IS NULL
         RETURNING
             id as "id: ProductId", name, category as "category: ProductCategory", description,
             base_price, tax_percentage, threshold, warning_percentage, danger_percentage,
@@ -302,8 +294,7 @@ pub async fn update_product(
 }
 
 pub async fn delete_product(pool: &PgPool, id: ProductId) -> Result<(), sqlx::Error> {
-    // Hard delete for now as Product has no status field
-    sqlx::query!("DELETE FROM products WHERE id = $1", id.0)
+    sqlx::query!("UPDATE products SET deleted_at = NOW() WHERE id = $1", id.0)
         .execute(pool)
         .await?;
     Ok(())

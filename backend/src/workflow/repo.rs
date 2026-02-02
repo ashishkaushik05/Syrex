@@ -173,13 +173,31 @@ pub async fn get_instance(
     .await
 }
 
-pub async fn list_definitions(pool: &PgPool) -> Result<Vec<WorkflowDefinition>, sqlx::Error> {
-    sqlx::query_as!(
+pub async fn list_definitions(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<WorkflowDefinition>, i64), sqlx::Error> {
+    let limit = limit.unwrap_or(20);
+    let offset = offset.unwrap_or(0);
+
+    let count_result = sqlx::query!("SELECT count(*) as count FROM workflow_definitions")
+        .fetch_one(pool)
+        .await?;
+
+    let definitions = sqlx::query_as!(
         WorkflowDefinition,
-        r#"SELECT id as "id: _", key, version, created_at as "created_at!" FROM workflow_definitions ORDER BY key, version DESC"#
+        r#"SELECT id as "id: _", key, version, created_at as "created_at!" 
+           FROM workflow_definitions 
+           ORDER BY key, version DESC
+           LIMIT $1 OFFSET $2"#,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((definitions, count_result.count.unwrap_or(0)))
 }
 
 pub async fn get_definition(
@@ -230,14 +248,31 @@ pub async fn delete_definition(pool: &PgPool, id: WorkflowDefinitionId) -> Resul
     Ok(())
 }
 
-pub async fn list_instances(pool: &PgPool) -> Result<Vec<WorkflowInstance>, sqlx::Error> {
-    sqlx::query_as!(
+pub async fn list_instances(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<WorkflowInstance>, i64), sqlx::Error> {
+    let limit = limit.unwrap_or(20);
+    let offset = offset.unwrap_or(0);
+
+    let count_result = sqlx::query!("SELECT count(*) as count FROM workflow_instances")
+        .fetch_one(pool)
+        .await?;
+
+    let instances = sqlx::query_as!(
         WorkflowInstance,
         r#"SELECT id as "id: _", workflow_definition_id as "workflow_definition_id: _", current_state_id as "current_state_id: _", entity_type, entity_id, created_at as "created_at!"
-           FROM workflow_instances ORDER BY created_at DESC"#
+           FROM workflow_instances 
+           ORDER BY created_at DESC
+           LIMIT $1 OFFSET $2"#,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((instances, count_result.count.unwrap_or(0)))
 }
 
 pub async fn log_history(
@@ -266,13 +301,32 @@ pub async fn log_history(
 pub async fn list_history(
     pool: &PgPool,
     instance_id: WorkflowInstanceId,
-) -> Result<Vec<WorkflowInstanceHistory>, sqlx::Error> {
-    sqlx::query_as!(
-        WorkflowInstanceHistory,
-        r#"SELECT id, workflow_instance_id as "workflow_instance_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key, actor_id, created_at
-           FROM workflow_instance_history WHERE workflow_instance_id = $1 ORDER BY created_at DESC"#,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<WorkflowInstanceHistory>, i64), sqlx::Error> {
+    let limit = limit.unwrap_or(20);
+    let offset = offset.unwrap_or(0);
+
+    let count_result = sqlx::query!(
+        "SELECT count(*) as count FROM workflow_instance_history WHERE workflow_instance_id = $1",
         instance_id.0
     )
+    .fetch_one(pool)
+    .await?;
+
+    let history = sqlx::query_as!(
+        WorkflowInstanceHistory,
+        r#"SELECT id, workflow_instance_id as "workflow_instance_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key, actor_id, created_at
+           FROM workflow_instance_history 
+           WHERE workflow_instance_id = $1 
+           ORDER BY created_at DESC
+           LIMIT $2 OFFSET $3"#,
+        instance_id.0,
+        limit,
+        offset
+    )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((history, count_result.count.unwrap_or(0)))
 }

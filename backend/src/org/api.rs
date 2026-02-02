@@ -1,7 +1,8 @@
-use super::models::{CreateOrgRequest, ListOrgsQuery, UpdateOrgRequest};
+use super::models::{CreateOrgRequest, ListOrgsFilters, UpdateOrgRequest};
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::OrganizationId;
+use crate::common::models::{PaginatedResponse, PaginationParams}; // Added imports
 use actix_web::{HttpResponse, Responder, web};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -45,21 +46,33 @@ pub async fn get_org(
 /// Errors: 500 Internal Server Error
 pub async fn list_orgs(
     pool: web::Data<PgPool>,
-    query: web::Query<ListOrgsQuery>,
-) -> Result<impl Responder, AuthError> {
-    let orgs = service::list_orgs(
+    query: web::Query<PaginationParams>,
+    filters: web::Query<ListOrgsFilters>,
+) -> Result<HttpResponse, AuthError> {
+    let limit = query.get_limit();
+    let offset = query.get_offset();
+
+    let (orgs, total) = service::list_orgs(
         &pool,
-        query.org_type,
-        query.parent_id,
-        query.search.clone(),
-        query.include_deleted,
-        query.limit,
-        query.offset,
+        filters.org_type.clone(),
+        filters.parent_id,
+        filters.search.clone(),
+        filters.include_deleted,
+        Some(limit),
+        Some(offset),
     )
     .await
     .map_err(|e| -> AuthError { e.into() })?;
 
-    Ok(HttpResponse::Ok().json(orgs))
+    let response = PaginatedResponse {
+        data: orgs,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+    Ok(HttpResponse::Ok().json(response))
 }
 
 /// Purpose: Update organization

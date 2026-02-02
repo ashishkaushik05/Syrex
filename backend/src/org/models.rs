@@ -42,11 +42,9 @@ pub struct UserOrgAssignment {
 
 /// Query parameters for listing organizations
 #[derive(Debug, Deserialize)]
-pub struct ListOrgsQuery {
+pub struct ListOrgsFilters {
     pub org_type: Option<OrganizationType>,
     pub parent_id: Option<OrganizationId>,
     pub search: Option<String>,
     pub include_deleted: Option<bool>,
-    pub limit: Option<i64>,
-    pub offset: Option<i64>,
 }

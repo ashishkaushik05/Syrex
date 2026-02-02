@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT COUNT(*) as \"count!\" FROM products WHERE name ILIKE $1 OR brand_name ILIKE $1",
+  "query": "SELECT COUNT(*) as \"count!\" FROM products WHERE deleted_at IS NULL AND category = $1",
   "describe": {
     "columns": [
       {
@@ -18,5 +18,5 @@
       null
     ]
   },
-  "hash": "9efd1140477510f349d09f058276219a1ab642fb5f7687e9ac2377eea897245a"
+  "hash": "dc7a9f6f89cbe7e760f785c0adc78fa533386c63ca0209abdfa80af681730e2f"
 }

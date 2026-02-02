@@ -58,8 +58,12 @@ pub async fn transition(
     engine::transition(pool, id, &req.action_key, actor, org_id).await
 }
 
-pub async fn list_definitions(pool: &PgPool) -> Result<Vec<WorkflowDefinition>, WorkflowError> {
-    repo::list_definitions(pool)
+pub async fn list_definitions(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<WorkflowDefinition>, i64), WorkflowError> {
+    repo::list_definitions(pool, limit, offset)
         .await
         .map_err(WorkflowError::Database)
 }
@@ -100,8 +104,12 @@ pub async fn list_transitions(
         .map_err(WorkflowError::Database)
 }
 
-pub async fn list_instances(pool: &PgPool) -> Result<Vec<WorkflowInstance>, WorkflowError> {
-    repo::list_instances(pool)
+pub async fn list_instances(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<WorkflowInstance>, i64), WorkflowError> {
+    repo::list_instances(pool, limit, offset)
         .await
         .map_err(WorkflowError::Database)
 }
@@ -118,8 +126,10 @@ pub async fn get_instance(
 pub async fn list_history(
     pool: &PgPool,
     instance_id: WorkflowInstanceId,
-) -> Result<Vec<WorkflowInstanceHistory>, WorkflowError> {
-    repo::list_history(pool, instance_id)
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<WorkflowInstanceHistory>, i64), WorkflowError> {
+    repo::list_history(pool, instance_id, limit, offset)
         .await
         .map_err(WorkflowError::Database)
 }

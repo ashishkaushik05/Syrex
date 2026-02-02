@@ -1,38 +1,35 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id as \"id: _\", key, version, created_at as \"created_at!\" FROM workflow_definitions ORDER BY key, version DESC",
+  "query": "\n        SELECT\n            id as \"id: RoleId\",\n            name,\n            created_at as \"created_at!\"\n        FROM roles\n        ORDER BY name ASC\n        LIMIT $1 OFFSET $2\n        ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id: _",
+        "name": "id: RoleId",
         "type_info": "Uuid"
       },
       {
         "ordinal": 1,
-        "name": "key",
+        "name": "name",
         "type_info": "Text"
       },
       {
         "ordinal": 2,
-        "name": "version",
-        "type_info": "Int4"
-      },
-      {
-        "ordinal": 3,
         "name": "created_at!",
         "type_info": "Timestamptz"
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
     },
     "nullable": [
-      false,
       false,
       false,
       false
     ]
   },
-  "hash": "895ade0f99a338d0587f7ab24f51fb529de9f87dd2ff24f6c4d4ac3963d30180"
+  "hash": "de2cf02c530ef8d3d5d35daa2fcbe431c00740bb002caaf0e16e21d30586befc"
 }

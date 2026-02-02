@@ -66,9 +66,25 @@ pub async fn transition_instance(
     Ok(HttpResponse::Ok().json(inst))
 }
 
-pub async fn list_definitions(pool: web::Data<PgPool>) -> Result<HttpResponse, WorkflowError> {
-    let defs = service::list_definitions(&pool).await?;
-    Ok(HttpResponse::Ok().json(defs))
+pub async fn list_definitions(
+    pool: web::Data<PgPool>,
+    query: web::Query<crate::common::models::PaginationParams>,
+) -> Result<HttpResponse, WorkflowError> {
+    let limit = query.get_limit();
+    let offset = query.get_offset();
+
+    let (defs, total) = service::list_definitions(&pool, Some(limit), Some(offset)).await?;
+
+    let response = crate::common::models::PaginatedResponse {
+        data: defs,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub async fn get_definition(
@@ -106,9 +122,25 @@ pub async fn list_transitions(
     Ok(HttpResponse::Ok().json(transitions))
 }
 
-pub async fn list_instances(pool: web::Data<PgPool>) -> Result<HttpResponse, WorkflowError> {
-    let instances = service::list_instances(&pool).await?;
-    Ok(HttpResponse::Ok().json(instances))
+pub async fn list_instances(
+    pool: web::Data<PgPool>,
+    query: web::Query<crate::common::models::PaginationParams>,
+) -> Result<HttpResponse, WorkflowError> {
+    let limit = query.get_limit();
+    let offset = query.get_offset();
+
+    let (instances, total) = service::list_instances(&pool, Some(limit), Some(offset)).await?;
+
+    let response = crate::common::models::PaginatedResponse {
+        data: instances,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub async fn get_instance(
@@ -125,9 +157,24 @@ pub async fn get_instance(
 pub async fn list_history(
     pool: web::Data<PgPool>,
     id: web::Path<WorkflowInstanceId>,
+    query: web::Query<crate::common::models::PaginationParams>,
 ) -> Result<HttpResponse, WorkflowError> {
-    let history = service::list_history(&pool, id.into_inner()).await?;
-    Ok(HttpResponse::Ok().json(history))
+    let limit = query.get_limit();
+    let offset = query.get_offset();
+
+    let (history, total) =
+        service::list_history(&pool, id.into_inner(), Some(limit), Some(offset)).await?;
+
+    let response = crate::common::models::PaginatedResponse {
+        data: history,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {

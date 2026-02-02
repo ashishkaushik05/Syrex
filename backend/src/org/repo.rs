@@ -75,7 +75,30 @@ pub async fn list_orgs(
     include_deleted: bool,
     limit: Option<i64>,
     offset: Option<i64>,
-) -> Result<Vec<Organization>, sqlx::Error> {
+) -> Result<(Vec<Organization>, i64), sqlx::Error> {
+    // 1. Build Count Query
+    let mut count_qb = QueryBuilder::new("SELECT count(*) as count FROM organizations WHERE 1=1 ");
+
+    if !include_deleted {
+        count_qb.push(" AND deleted_at IS NULL");
+    }
+    if let Some(ref t) = org_type {
+        count_qb.push(" AND type = ");
+        count_qb.push_bind(t.to_string());
+    }
+    if let Some(pid) = parent_id {
+        count_qb.push(" AND parent_id = ");
+        count_qb.push_bind(pid.0);
+    }
+    if let Some(ref s) = search {
+        count_qb.push(" AND name ILIKE ");
+        count_qb.push_bind(format!("%{}%", s));
+    }
+
+    let count_result = count_qb.build().fetch_one(pool).await?;
+    let total: i64 = sqlx::Row::get(&count_result, "count");
+
+    // 2. Build Data Query
     let mut qb = QueryBuilder::new(
         r#"SELECT 
             id, name, type, parent_id, created_at, updated_at, deleted_at 
@@ -85,28 +108,27 @@ pub async fn list_orgs(
     if !include_deleted {
         qb.push(" AND deleted_at IS NULL");
     }
-
     if let Some(t) = org_type {
         qb.push(" AND type = ");
         qb.push_bind(t.to_string());
     }
-
     if let Some(pid) = parent_id {
         qb.push(" AND parent_id = ");
         qb.push_bind(pid.0);
     }
-
     if let Some(s) = search {
         qb.push(" AND name ILIKE ");
         qb.push_bind(format!("%{}%", s));
     }
 
     qb.push(" ORDER BY created_at DESC LIMIT ");
-    qb.push_bind(limit.unwrap_or(100).min(1000));
+    qb.push_bind(limit.unwrap_or(20));
     qb.push(" OFFSET ");
     qb.push_bind(offset.unwrap_or(0));
 
-    qb.build_query_as::<Organization>().fetch_all(pool).await
+    let orgs = qb.build_query_as::<Organization>().fetch_all(pool).await?;
+
+    Ok((orgs, total))
 }
 
 pub async fn restore_org(pool: &PgPool, id: OrganizationId) -> Result<Organization, sqlx::Error> {

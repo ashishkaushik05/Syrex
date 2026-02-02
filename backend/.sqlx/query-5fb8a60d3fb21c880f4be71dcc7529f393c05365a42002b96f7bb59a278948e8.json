@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT\n                id as \"id: ProductId\", name, category as \"category: ProductCategory\", description,\n                base_price, tax_percentage, threshold, warning_percentage, danger_percentage,\n                brand_name, dimensions, filled_weight, warranty_months, grace_months,\n                created_at, updated_at\n            FROM products\n            ORDER BY created_at DESC\n            LIMIT $1 OFFSET $2\n            ",
+  "query": "\n            SELECT\n                id as \"id: ProductId\", name, category as \"category: ProductCategory\", description,\n                base_price, tax_percentage, threshold, warning_percentage, danger_percentage,\n                brand_name, dimensions, filled_weight, warranty_months, grace_months,\n                created_at, updated_at\n            FROM products\n            WHERE deleted_at IS NULL\n            ORDER BY created_at DESC\n            LIMIT $1 OFFSET $2\n            ",
   "describe": {
     "columns": [
       {
@@ -109,5 +109,5 @@
       false
     ]
   },
-  "hash": "c89f52eb0dc5a2776a82876fbf402371859fe8778197a0bfe5f51331edca63e2"
+  "hash": "5fb8a60d3fb21c880f4be71dcc7529f393c05365a42002b96f7bb59a278948e8"
 }

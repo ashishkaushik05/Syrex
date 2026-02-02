@@ -76,9 +76,24 @@ pub async fn assign_role(
     Ok(HttpResponse::Ok().json(assignment))
 }
 
-pub async fn list_roles(pool: web::Data<PgPool>) -> Result<HttpResponse, AuthError> {
-    let roles = service::list_roles(&pool).await?;
-    Ok(HttpResponse::Ok().json(roles))
+pub async fn list_roles(
+    pool: web::Data<PgPool>,
+    query: web::Query<crate::common::models::PaginationParams>,
+) -> Result<HttpResponse, AuthError> {
+    let limit = query.get_limit();
+    let offset = query.get_offset();
+
+    let (roles, total) = service::list_roles(&pool, Some(limit), Some(offset)).await?;
+
+    let response = crate::common::models::PaginatedResponse {
+        data: roles,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub async fn get_role(
@@ -92,9 +107,24 @@ pub async fn get_role(
     }
 }
 
-pub async fn list_permissions(pool: web::Data<PgPool>) -> Result<HttpResponse, AuthError> {
-    let perms = service::list_permissions(&pool).await?;
-    Ok(HttpResponse::Ok().json(perms))
+pub async fn list_permissions(
+    pool: web::Data<PgPool>,
+    query: web::Query<crate::common::models::PaginationParams>,
+) -> Result<HttpResponse, AuthError> {
+    let limit = query.get_limit();
+    let offset = query.get_offset();
+
+    let (perms, total) = service::list_permissions(&pool, Some(limit), Some(offset)).await?;
+
+    let response = crate::common::models::PaginatedResponse {
+        data: perms,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub async fn get_permission(
@@ -111,9 +141,23 @@ pub async fn get_permission(
 pub async fn list_role_permissions(
     pool: web::Data<PgPool>,
     id: web::Path<RoleId>,
+    query: web::Query<crate::common::models::PaginationParams>,
 ) -> Result<HttpResponse, AuthError> {
-    let perms = service::list_role_permissions(&pool, id.into_inner()).await?;
-    Ok(HttpResponse::Ok().json(perms))
+    let limit = query.get_limit();
+    let offset = query.get_offset();
+
+    let (perms, total) =
+        service::list_role_permissions(&pool, id.into_inner(), Some(limit), Some(offset)).await?;
+
+    let response = crate::common::models::PaginatedResponse {
+        data: perms,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub async fn create_permission(

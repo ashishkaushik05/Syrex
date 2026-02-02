@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id as \"id: _\", workflow_definition_id as \"workflow_definition_id: _\", current_state_id as \"current_state_id: _\", entity_type, entity_id, created_at as \"created_at!\"\n           FROM workflow_instances ORDER BY created_at DESC",
+  "query": "SELECT id as \"id: _\", workflow_definition_id as \"workflow_definition_id: _\", current_state_id as \"current_state_id: _\", entity_type, entity_id, created_at as \"created_at!\"\n           FROM workflow_instances \n           ORDER BY created_at DESC\n           LIMIT $1 OFFSET $2",
   "describe": {
     "columns": [
       {
@@ -35,7 +35,10 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
     },
     "nullable": [
       false,
@@ -46,5 +49,5 @@
       false
     ]
   },
-  "hash": "00df070d43486496a3dcd65e7f0a16984c575c6faa4bcd5027e259a6c442472e"
+  "hash": "1fcafe295fe43c9adf904d274661379df04c84116e2814eff4bd4a1ae34a2852"
 }

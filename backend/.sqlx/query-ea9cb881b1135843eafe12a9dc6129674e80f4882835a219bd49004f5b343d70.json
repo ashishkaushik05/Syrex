@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT\n                id as \"id: ProductId\", name, category as \"category: ProductCategory\", description,\n                base_price, tax_percentage, threshold, warning_percentage, danger_percentage,\n                brand_name, dimensions, filled_weight, warranty_months, grace_months,\n                created_at, updated_at\n            FROM products\n            WHERE name ILIKE $1 OR brand_name ILIKE $1\n            ORDER BY created_at DESC\n            LIMIT $2 OFFSET $3\n            ",
+  "query": "\n        UPDATE products\n        SET\n            name = COALESCE($1, name),\n            category = COALESCE($2, category),\n            description = COALESCE($3, description),\n            base_price = COALESCE($4, base_price),\n            tax_percentage = COALESCE($5, tax_percentage),\n            threshold = COALESCE($6, threshold),\n            warning_percentage = COALESCE($7, warning_percentage),\n            danger_percentage = COALESCE($8, danger_percentage),\n            brand_name = COALESCE($9, brand_name),\n            dimensions = COALESCE($10, dimensions),\n            filled_weight = COALESCE($11, filled_weight),\n            warranty_months = COALESCE($12, warranty_months),\n            grace_months = COALESCE($13, grace_months),\n            updated_at = NOW()\n        WHERE id = $14 AND deleted_at IS NULL\n        RETURNING\n            id as \"id: ProductId\", name, category as \"category: ProductCategory\", description,\n            base_price, tax_percentage, threshold, warning_percentage, danger_percentage,\n            brand_name, dimensions, filled_weight, warranty_months, grace_months,\n            created_at, updated_at\n        ",
   "describe": {
     "columns": [
       {
@@ -87,8 +87,19 @@
     "parameters": {
       "Left": [
         "Text",
-        "Int8",
-        "Int8"
+        "Text",
+        "Text",
+        "Numeric",
+        "Numeric",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text",
+        "Numeric",
+        "Int4",
+        "Int4",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -110,5 +121,5 @@
       false
     ]
   },
-  "hash": "5339fe8e868a1fdb0590a7ab7a070f8aafe4be523bd9d66d8cce8f1fb58c0d52"
+  "hash": "ea9cb881b1135843eafe12a9dc6129674e80f4882835a219bd49004f5b343d70"
 }

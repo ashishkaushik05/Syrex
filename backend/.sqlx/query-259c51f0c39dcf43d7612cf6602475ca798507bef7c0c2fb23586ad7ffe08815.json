@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM products WHERE id = $1",
+  "query": "UPDATE products SET deleted_at = NOW() WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -10,5 +10,5 @@
     },
     "nullable": []
   },
-  "hash": "baa1e1d629f925b94fced70b90228ba15265bbababdf5443c12e6d083ad63789"
+  "hash": "259c51f0c39dcf43d7612cf6602475ca798507bef7c0c2fb23586ad7ffe08815"
 }

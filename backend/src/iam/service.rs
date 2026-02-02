@@ -95,16 +95,26 @@ pub async fn attach_permission_to_role_by_key(
     Ok(())
 }
 
-pub async fn list_roles(pool: &PgPool) -> Result<Vec<Role>, IamError> {
-    repo::list_roles(pool).await.map_err(IamError::Database)
+pub async fn list_roles(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<Role>, i64), IamError> {
+    repo::list_roles(pool, limit, offset)
+        .await
+        .map_err(IamError::Database)
 }
 
 pub async fn get_role(pool: &PgPool, id: RoleId) -> Result<Option<Role>, IamError> {
     repo::get_role(pool, id).await.map_err(IamError::Database)
 }
 
-pub async fn list_permissions(pool: &PgPool) -> Result<Vec<Permission>, IamError> {
-    repo::list_permissions(pool)
+pub async fn list_permissions(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<Permission>, i64), IamError> {
+    repo::list_permissions(pool, limit, offset)
         .await
         .map_err(IamError::Database)
 }
@@ -121,8 +131,10 @@ pub async fn get_permission(
 pub async fn list_role_permissions(
     pool: &PgPool,
     role_id: RoleId,
-) -> Result<Vec<Permission>, IamError> {
-    repo::list_role_permissions(pool, role_id)
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<Permission>, i64), IamError> {
+    repo::list_role_permissions(pool, role_id, limit, offset)
         .await
         .map_err(IamError::Database)
 }

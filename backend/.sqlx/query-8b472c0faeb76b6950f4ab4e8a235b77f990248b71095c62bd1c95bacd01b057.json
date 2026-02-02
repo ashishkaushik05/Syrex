@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            p.id as \"id: PermissionId\",\n            p.key,\n            p.description,\n            p.created_at as \"created_at!\"\n        FROM permissions p\n        JOIN role_permissions rp ON rp.permission_id = p.id\n        WHERE rp.role_id = $1\n        ORDER BY p.key ASC\n        ",
+  "query": "\n        SELECT\n            p.id as \"id: PermissionId\",\n            p.key,\n            p.description,\n            p.created_at as \"created_at!\"\n        FROM permissions p\n        JOIN role_permissions rp ON rp.permission_id = p.id\n        WHERE rp.role_id = $1\n        ORDER BY p.key ASC\n        LIMIT $2 OFFSET $3\n        ",
   "describe": {
     "columns": [
       {
@@ -26,7 +26,9 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Int8",
+        "Int8"
       ]
     },
     "nullable": [
@@ -36,5 +38,5 @@
       false
     ]
   },
-  "hash": "58a97e7239c74a8ac7d844440dc2ffb86b824ed45ec9b876d3069541e976a96e"
+  "hash": "8b472c0faeb76b6950f4ab4e8a235b77f990248b71095c62bd1c95bacd01b057"
 }

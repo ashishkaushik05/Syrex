@@ -48,7 +48,7 @@ pub async fn list_orgs(
     include_deleted: Option<bool>,
     limit: Option<i64>,
     offset: Option<i64>,
-) -> Result<Vec<Organization>, OrgError> {
+) -> Result<(Vec<Organization>, i64), OrgError> {
     Ok(repo::list_orgs(
         pool,
         org_type,

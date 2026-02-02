@@ -1,22 +1,22 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT COUNT(*) as \"count!\" FROM products WHERE category = $1",
+  "query": "SELECT count(*) as count FROM workflow_instance_history WHERE workflow_instance_id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "count!",
+        "name": "count",
         "type_info": "Int8"
       }
     ],
     "parameters": {
       "Left": [
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
       null
     ]
   },
-  "hash": "3621a9d2c54cc7f4c5023079fd794f1d7f1283e9abc84defd6cc9b92585a6afd"
+  "hash": "466f06a3be7e9a7987b5bdfd686503e062d1f54393e3cba414a0960c7b3a0aa2"
 }

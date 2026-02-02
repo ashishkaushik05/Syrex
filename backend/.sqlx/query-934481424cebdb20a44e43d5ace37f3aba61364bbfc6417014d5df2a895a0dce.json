@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n                SELECT\n                    id as \"id: ProductId\", name, category as \"category: ProductCategory\", description,\n                    base_price, tax_percentage, threshold, warning_percentage, danger_percentage,\n                    brand_name, dimensions, filled_weight, warranty_months, grace_months,\n                    created_at, updated_at\n                FROM products\n                WHERE category = $1 AND (name ILIKE $2 OR brand_name ILIKE $2)\n                ORDER BY created_at DESC\n                LIMIT $3 OFFSET $4\n                ",
+  "query": "\n        SELECT\n            id as \"id: ProductId\",\n            name,\n            category as \"category: ProductCategory\",\n            description,\n            base_price,\n            tax_percentage,\n            threshold,\n            warning_percentage,\n            danger_percentage,\n            brand_name,\n            dimensions,\n            filled_weight,\n            warranty_months,\n            grace_months,\n            created_at,\n            updated_at\n        FROM products\n        WHERE id = $1 AND deleted_at IS NULL\n        ",
   "describe": {
     "columns": [
       {
@@ -86,10 +86,7 @@
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "Text",
-        "Int8",
-        "Int8"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -111,5 +108,5 @@
       false
     ]
   },
-  "hash": "5452919136ef7c4513eef2256687130172040859c8ebe8dabb4b4a0705a0c0c1"
+  "hash": "934481424cebdb20a44e43d5ace37f3aba61364bbfc6417014d5df2a895a0dce"
 }

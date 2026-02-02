@@ -190,8 +190,19 @@ pub async fn get_permission_by_key(
 }
 
 /// List all roles
-pub async fn list_roles(pool: &PgPool) -> Result<Vec<Role>, sqlx::Error> {
-    sqlx::query_as!(
+pub async fn list_roles(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<Role>, i64), sqlx::Error> {
+    let limit = limit.unwrap_or(20);
+    let offset = offset.unwrap_or(0);
+
+    let count_result = sqlx::query!("SELECT count(*) as count FROM roles")
+        .fetch_one(pool)
+        .await?;
+
+    let roles = sqlx::query_as!(
         Role,
         r#"
         SELECT
@@ -200,10 +211,15 @@ pub async fn list_roles(pool: &PgPool) -> Result<Vec<Role>, sqlx::Error> {
             created_at as "created_at!"
         FROM roles
         ORDER BY name ASC
-        "#
+        LIMIT $1 OFFSET $2
+        "#,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((roles, count_result.count.unwrap_or(0)))
 }
 
 /// Get role by ID
@@ -225,8 +241,19 @@ pub async fn get_role(pool: &PgPool, id: RoleId) -> Result<Option<Role>, sqlx::E
 }
 
 /// List all permissions
-pub async fn list_permissions(pool: &PgPool) -> Result<Vec<Permission>, sqlx::Error> {
-    sqlx::query_as!(
+pub async fn list_permissions(
+    pool: &PgPool,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<Permission>, i64), sqlx::Error> {
+    let limit = limit.unwrap_or(20);
+    let offset = offset.unwrap_or(0);
+
+    let count_result = sqlx::query!("SELECT count(*) as count FROM permissions")
+        .fetch_one(pool)
+        .await?;
+
+    let perms = sqlx::query_as!(
         Permission,
         r#"
         SELECT
@@ -236,10 +263,15 @@ pub async fn list_permissions(pool: &PgPool) -> Result<Vec<Permission>, sqlx::Er
             created_at as "created_at!"
         FROM permissions
         ORDER BY key ASC
-        "#
+        LIMIT $1 OFFSET $2
+        "#,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((perms, count_result.count.unwrap_or(0)))
 }
 
 /// Get permission by ID
@@ -268,8 +300,20 @@ pub async fn get_permission(
 pub async fn list_role_permissions(
     pool: &PgPool,
     role_id: RoleId,
-) -> Result<Vec<Permission>, sqlx::Error> {
-    sqlx::query_as!(
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<Permission>, i64), sqlx::Error> {
+    let limit = limit.unwrap_or(20);
+    let offset = offset.unwrap_or(0);
+
+    let count_result = sqlx::query!(
+        "SELECT count(*) as count FROM role_permissions WHERE role_id = $1",
+        role_id.0
+    )
+    .fetch_one(pool)
+    .await?;
+
+    let perms = sqlx::query_as!(
         Permission,
         r#"
         SELECT
@@ -281,11 +325,16 @@ pub async fn list_role_permissions(
         JOIN role_permissions rp ON rp.permission_id = p.id
         WHERE rp.role_id = $1
         ORDER BY p.key ASC
+        LIMIT $2 OFFSET $3
         "#,
-        role_id.0
+        role_id.0,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((perms, count_result.count.unwrap_or(0)))
 }
 
 /// Detach a permission from a role
