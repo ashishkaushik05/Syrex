@@ -78,23 +78,24 @@
 ### Tasks
 
 #### Fix User Context Extraction
-- [ ] Fix `auth/middleware.rs:85` - Fetch actual phone from database
-- [ ] Fix `attachment/api.rs:40,42` - Extract user_id from Identity
-- [ ] Fix `attachment/api.rs:85,88` - Extract user_id from Identity (not Uuid::nil())
-- [ ] Update all handlers to extract Identity from request extensions
+- [x] Fix `auth/middleware.rs:85` - Fetch actual phone from database
+- [x] Fix `attachment/api.rs:40,42` - Extract user_id from Identity
+- [x] Fix `attachment/api.rs:85,88` - Extract user_id from Identity (not Uuid::nil())
+- [x] Update `auth/repo.rs` to JOIN users table in `get_session`
+- [x] Update `auth/service.rs` to return `(Session, User)` tuple
 - [ ] Test user_id propagation in all endpoints
 
 #### Extend /me Endpoint
-- [ ] Add `GET /auth/me/roles` - Get current user's roles per org
-- [ ] Add `GET /auth/me/permissions` - Get current user's effective permissions
-- [ ] Add `GET /auth/me/orgs` - Get user's org memberships
-- [ ] Update `GET /auth/me` to include:
-  - `roles: [{org_id, org_name, role_id, role_name}]`
-  - `permissions: [string]` (flattened effective permissions)
-  - `organizations: [{id, name, type}]`
+- [x] Update `GET /auth/me` to return aggregated user context:
+  - [x] User profile (flattened in response)
+  - [x] Organizations with roles and permissions per org
+  - [x] Created `AuthMeResponse` and `UserOrgSummary` models
+  - [x] Implemented `get_full_profile` service function
+  - [x] Single endpoint replaces multiple separate requests
 
 #### Permission Enforcement
-- [ ] Create `PermissionGuard` middleware (similar to `ReportViewGuard`)
+- [x] Create `PermissionGuard` middleware foundation in `middleware/permission.rs`
+- [ ] Implement full middleware with Transform and Service traits
 - [ ] Apply permission guards to:
   - [ ] Organizations (require `org.manage`)
   - [ ] IAM (require `iam.manage`)
