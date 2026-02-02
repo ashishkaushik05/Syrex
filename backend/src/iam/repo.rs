@@ -188,3 +188,142 @@ pub async fn get_permission_by_key(
     .fetch_optional(pool)
     .await
 }
+
+/// List all roles
+pub async fn list_roles(pool: &PgPool) -> Result<Vec<Role>, sqlx::Error> {
+    sqlx::query_as!(
+        Role,
+        r#"
+        SELECT
+            id as "id: RoleId",
+            name,
+            created_at as "created_at!"
+        FROM roles
+        ORDER BY name ASC
+        "#
+    )
+    .fetch_all(pool)
+    .await
+}
+
+/// Get role by ID
+pub async fn get_role(pool: &PgPool, id: RoleId) -> Result<Option<Role>, sqlx::Error> {
+    sqlx::query_as!(
+        Role,
+        r#"
+        SELECT
+            id as "id: RoleId",
+            name,
+            created_at as "created_at!"
+        FROM roles
+        WHERE id = $1
+        "#,
+        id.0
+    )
+    .fetch_optional(pool)
+    .await
+}
+
+/// List all permissions
+pub async fn list_permissions(pool: &PgPool) -> Result<Vec<Permission>, sqlx::Error> {
+    sqlx::query_as!(
+        Permission,
+        r#"
+        SELECT
+            id as "id: PermissionId",
+            key,
+            description,
+            created_at as "created_at!"
+        FROM permissions
+        ORDER BY key ASC
+        "#
+    )
+    .fetch_all(pool)
+    .await
+}
+
+/// Get permission by ID
+pub async fn get_permission(
+    pool: &PgPool,
+    id: PermissionId,
+) -> Result<Option<Permission>, sqlx::Error> {
+    sqlx::query_as!(
+        Permission,
+        r#"
+        SELECT
+            id as "id: PermissionId",
+            key,
+            description,
+            created_at as "created_at!"
+        FROM permissions
+        WHERE id = $1
+        "#,
+        id.0
+    )
+    .fetch_optional(pool)
+    .await
+}
+
+/// List permissions for a role
+pub async fn list_role_permissions(
+    pool: &PgPool,
+    role_id: RoleId,
+) -> Result<Vec<Permission>, sqlx::Error> {
+    sqlx::query_as!(
+        Permission,
+        r#"
+        SELECT
+            p.id as "id: PermissionId",
+            p.key,
+            p.description,
+            p.created_at as "created_at!"
+        FROM permissions p
+        JOIN role_permissions rp ON rp.permission_id = p.id
+        WHERE rp.role_id = $1
+        ORDER BY p.key ASC
+        "#,
+        role_id.0
+    )
+    .fetch_all(pool)
+    .await
+}
+
+/// Detach a permission from a role
+pub async fn detach_permission_from_role(
+    pool: &PgPool,
+    role_id: RoleId,
+    permission_id: PermissionId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"
+        DELETE FROM role_permissions
+        WHERE role_id = $1 AND permission_id = $2
+        "#,
+        role_id.0,
+        permission_id.0
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Unassign a role from a user in an organization
+pub async fn unassign_role_from_user(
+    pool: &PgPool,
+    role_id: RoleId,
+    user_id: UserId,
+    org_id: OrganizationId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"
+        DELETE FROM user_role_assignments
+        WHERE user_id = $1 AND org_id = $2 AND role_id = $3
+        "#,
+        user_id.0,
+        org_id.0,
+        role_id.0
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}

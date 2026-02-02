@@ -16,11 +16,12 @@ pub async fn create(
 
 pub async fn list(
     pool: web::Data<PgPool>,
-    query: web::Query<crate::common::models::PaginationParams>,
+    query: web::Query<super::models::ListWarrantiesQuery>,
 ) -> Result<HttpResponse, WarrantyError> {
     let limit = query.limit.unwrap_or(20);
     let offset = query.offset.unwrap_or(0);
-    let list = service::list_warranties(&pool, limit, offset).await?;
+    let list =
+        service::list_warranties(&pool, limit, offset, query.outlet_id, query.asset_id).await?;
     Ok(HttpResponse::Ok().json(list))
 }
 

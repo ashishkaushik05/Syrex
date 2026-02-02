@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                id as \"id: ProductId\", name, category as \"category: ProductCategory\", description,\n                base_price, tax_percentage, threshold, warning_percentage, danger_percentage,\n                brand_name, dimensions, filled_weight, warranty_months, grace_months,\n                created_at, updated_at\n            FROM products\n            ORDER BY created_at DESC\n            LIMIT $1 OFFSET $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ProductId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "category: ProductCategory",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "base_price",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 5,
+        "name": "tax_percentage",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 6,
+        "name": "threshold",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "warning_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "danger_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "brand_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "dimensions",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "filled_weight",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 12,
+        "name": "warranty_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 13,
+        "name": "grace_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 14,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 15,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c89f52eb0dc5a2776a82876fbf402371859fe8778197a0bfe5f51331edca63e2"
+}

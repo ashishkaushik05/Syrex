@@ -41,6 +41,17 @@ pub struct WorkflowInstance {
     pub created_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct WorkflowInstanceHistory {
+    pub id: Uuid,
+    pub workflow_instance_id: WorkflowInstanceId,
+    pub from_state_id: WorkflowStateId,
+    pub to_state_id: WorkflowStateId,
+    pub action_key: String,
+    pub actor_id: Option<Uuid>,
+    pub created_at: DateTime<Utc>,
+}
+
 // Request structs
 #[derive(Deserialize)]
 pub struct CreateDefinitionRequest {

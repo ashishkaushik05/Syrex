@@ -1,7 +1,7 @@
-use super::models::CreateRoleRequest;
+use super::models::{CreatePermissionRequest, CreateRoleRequest};
 use super::service;
 use crate::auth::errors::AuthError;
-use crate::business::metadata::{OrganizationId, RoleId, UserId};
+use crate::business::metadata::{OrganizationId, PermissionId, RoleId, UserId};
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, web};
 use sqlx::PgPool;
 
@@ -76,12 +76,116 @@ pub async fn assign_role(
     Ok(HttpResponse::Ok().json(assignment))
 }
 
-pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(web::scope("/iam").route("/roles", web::post().to(create_role)));
+pub async fn list_roles(pool: web::Data<PgPool>) -> Result<HttpResponse, AuthError> {
+    let roles = service::list_roles(&pool).await?;
+    Ok(HttpResponse::Ok().json(roles))
+}
 
-    // Assignment route is better placed under /orgs to be RESTful for sub-resources
-    // POST /api/v1/orgs/{id}/users/{uid}/roles
+pub async fn get_role(
+    pool: web::Data<PgPool>,
+    id: web::Path<RoleId>,
+) -> Result<HttpResponse, AuthError> {
+    let role = service::get_role(&pool, id.into_inner()).await?;
+    match role {
+        Some(r) => Ok(HttpResponse::Ok().json(r)),
+        None => Ok(HttpResponse::NotFound().finish()),
+    }
+}
+
+pub async fn list_permissions(pool: web::Data<PgPool>) -> Result<HttpResponse, AuthError> {
+    let perms = service::list_permissions(&pool).await?;
+    Ok(HttpResponse::Ok().json(perms))
+}
+
+pub async fn get_permission(
+    pool: web::Data<PgPool>,
+    id: web::Path<PermissionId>,
+) -> Result<HttpResponse, AuthError> {
+    let perm = service::get_permission(&pool, id.into_inner()).await?;
+    match perm {
+        Some(p) => Ok(HttpResponse::Ok().json(p)),
+        None => Ok(HttpResponse::NotFound().finish()),
+    }
+}
+
+pub async fn list_role_permissions(
+    pool: web::Data<PgPool>,
+    id: web::Path<RoleId>,
+) -> Result<HttpResponse, AuthError> {
+    let perms = service::list_role_permissions(&pool, id.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(perms))
+}
+
+pub async fn create_permission(
+    pool: web::Data<PgPool>,
+    req: web::Json<CreatePermissionRequest>,
+) -> Result<HttpResponse, AuthError> {
+    let perm = service::create_permission(&pool, req.into_inner()).await?;
+    Ok(HttpResponse::Created().json(perm))
+}
+
+pub async fn attach_permission(
+    pool: web::Data<PgPool>,
+    path: web::Path<RoleId>,
+    req: web::Json<serde_json::Value>,
+) -> Result<HttpResponse, AuthError> {
+    let role_id = path.into_inner();
+    let perm_id_str = req
+        .get("permission_id")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| AuthError::InvalidInput("Missing permission_id".to_string()))?;
+
+    let permission_id = PermissionId(
+        uuid::Uuid::parse_str(perm_id_str)
+            .map_err(|_| AuthError::InvalidInput("Invalid permission_id".to_string()))?,
+    );
+
+    service::attach_permission_to_role(&pool, role_id, permission_id).await?;
+    Ok(HttpResponse::Ok().finish())
+}
+
+pub async fn detach_permission(
+    pool: web::Data<PgPool>,
+    path: web::Path<(RoleId, PermissionId)>,
+) -> Result<HttpResponse, AuthError> {
+    let (role_id, permission_id) = path.into_inner();
+    service::detach_permission_from_role(&pool, role_id, permission_id).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+pub async fn unassign_role_handler(
+    pool: web::Data<PgPool>,
+    path: web::Path<(OrganizationId, UserId, RoleId)>,
+) -> Result<HttpResponse, AuthError> {
+    let (org_id, user_id, role_id) = path.into_inner();
+    service::unassign_role(&pool, role_id, user_id, org_id).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
-        web::scope("/orgs/{org_id}/users/{user_id}/roles").route("", web::post().to(assign_role)),
+        web::scope("/iam")
+            .route("/roles", web::get().to(list_roles))
+            .route("/roles", web::post().to(create_role))
+            .route("/roles/{id}", web::get().to(get_role))
+            .route(
+                "/roles/{id}/permissions",
+                web::get().to(list_role_permissions),
+            )
+            .route("/roles/{id}/permissions", web::post().to(attach_permission))
+            .route(
+                "/roles/{id}/permissions/{perm_id}",
+                web::delete().to(detach_permission),
+            )
+            .route("/permissions", web::get().to(list_permissions))
+            .route("/permissions", web::post().to(create_permission))
+            .route("/permissions/{id}", web::get().to(get_permission)),
+    );
+
+    // Assignment route
+    cfg.service(
+        web::scope("/orgs/{org_id}/users/{user_id}/roles")
+            .route("", web::post().to(assign_role))
+            .route("/{role_id}", web::delete().to(unassign_role_handler)),
     );
 }

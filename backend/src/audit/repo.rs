@@ -45,8 +45,23 @@ pub async fn list_by_entity(
     pool: &PgPool,
     entity_type: AuditEntityType,
     entity_id: Uuid,
-) -> Result<Vec<AuditLog>, sqlx::Error> {
-    sqlx::query_as!(
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<AuditLog>, i64), sqlx::Error> {
+    let count = sqlx::query!(
+        r#"
+        SELECT count(*) as "count!"
+        FROM audit_logs
+        WHERE entity_type = $1 AND entity_id = $2
+        "#,
+        entity_type as AuditEntityType,
+        entity_id
+    )
+    .fetch_one(pool)
+    .await?
+    .count;
+
+    let logs = sqlx::query_as!(
         AuditLog,
         r#"
         SELECT
@@ -62,19 +77,38 @@ pub async fn list_by_entity(
         FROM audit_logs
         WHERE entity_type = $1 AND entity_id = $2
         ORDER BY created_at DESC
+        LIMIT $3 OFFSET $4
         "#,
         entity_type as AuditEntityType,
-        entity_id
+        entity_id,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((logs, count))
 }
 
 pub async fn list_by_org(
     pool: &PgPool,
     org_id: OrganizationId,
-) -> Result<Vec<AuditLog>, sqlx::Error> {
-    sqlx::query_as!(
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<AuditLog>, i64), sqlx::Error> {
+    let count = sqlx::query!(
+        r#"
+        SELECT count(*) as "count!"
+        FROM audit_logs
+        WHERE org_id = $1
+        "#,
+        org_id.0
+    )
+    .fetch_one(pool)
+    .await?
+    .count;
+
+    let logs = sqlx::query_as!(
         AuditLog,
         r#"
         SELECT
@@ -90,15 +124,37 @@ pub async fn list_by_org(
         FROM audit_logs
         WHERE org_id = $1
         ORDER BY created_at DESC
+        LIMIT $2 OFFSET $3
         "#,
-        org_id.0
+        org_id.0,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((logs, count))
 }
 
-pub async fn list_by_user(pool: &PgPool, user_id: UserId) -> Result<Vec<AuditLog>, sqlx::Error> {
-    sqlx::query_as!(
+pub async fn list_by_user(
+    pool: &PgPool,
+    user_id: UserId,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<AuditLog>, i64), sqlx::Error> {
+    let count = sqlx::query!(
+        r#"
+        SELECT count(*) as "count!"
+        FROM audit_logs
+        WHERE user_id = $1
+        "#,
+        user_id.0
+    )
+    .fetch_one(pool)
+    .await?
+    .count;
+
+    let logs = sqlx::query_as!(
         AuditLog,
         r#"
         SELECT
@@ -114,9 +170,14 @@ pub async fn list_by_user(pool: &PgPool, user_id: UserId) -> Result<Vec<AuditLog
         FROM audit_logs
         WHERE user_id = $1
         ORDER BY created_at DESC
+        LIMIT $2 OFFSET $3
         "#,
-        user_id.0
+        user_id.0,
+        limit,
+        offset
     )
     .fetch_all(pool)
-    .await
+    .await?;
+
+    Ok((logs, count))
 }

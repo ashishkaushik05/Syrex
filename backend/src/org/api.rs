@@ -51,6 +51,7 @@ pub async fn list_orgs(
         &pool,
         query.org_type,
         query.parent_id,
+        query.search.clone(),
         query.include_deleted,
         query.limit,
         query.offset,
@@ -141,6 +142,36 @@ pub async fn list_users_for_org(
     Ok(HttpResponse::Ok().json(users))
 }
 
+/// Purpose: Restore soft-deleted organization
+/// Inputs: pool, organization ID
+/// Output: HTTP 200 with restored organization
+/// Errors: 404 Not Found, 500 Internal Server Error
+pub async fn restore_org(
+    pool: web::Data<PgPool>,
+    id: web::Path<OrganizationId>,
+) -> Result<impl Responder, AuthError> {
+    let org = service::restore_org(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(org))
+}
+
+/// Purpose: Get organization hierarchy
+/// Inputs: pool, organization ID
+/// Output: HTTP 200 with organization hierarchy
+/// Errors: 500 Internal Server Error
+pub async fn get_hierarchy(
+    pool: web::Data<PgPool>,
+    id: web::Path<OrganizationId>,
+) -> Result<impl Responder, AuthError> {
+    let hierarchy = service::get_hierarchy(&pool, id.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(hierarchy))
+}
+
 /// Purpose: List organizations for user
 /// Inputs: pool, user ID
 /// Output: HTTP 200 with list of organizations
@@ -171,6 +202,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/{id}/users/{user_id}", web::post().to(assign_user))
             .route("/{id}/users/{user_id}", web::delete().to(unassign_user))
             .route("/{id}/users", web::get().to(list_users_for_org))
-            .route("/users/{user_id}", web::get().to(list_orgs_for_user)),
+            .route("/users/{user_id}", web::get().to(list_orgs_for_user))
+            .route("/{id}/restore", web::post().to(restore_org))
+            .route("/{id}/hierarchy", web::get().to(get_hierarchy)),
     );
 }

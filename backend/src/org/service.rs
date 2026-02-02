@@ -44,6 +44,7 @@ pub async fn list_orgs(
     pool: &PgPool,
     org_type: Option<crate::business::metadata::OrganizationType>,
     parent_id: Option<OrganizationId>,
+    search: Option<String>,
     include_deleted: Option<bool>,
     limit: Option<i64>,
     offset: Option<i64>,
@@ -52,11 +53,31 @@ pub async fn list_orgs(
         pool,
         org_type,
         parent_id,
+        search,
         include_deleted.unwrap_or(false),
         limit,
         offset,
     )
     .await?)
+}
+
+/// Purpose: Restore a soft-deleted organization
+/// Inputs: pool, id
+/// Output: Restored organization
+/// Errors: NotFound, Database
+pub async fn restore_org(pool: &PgPool, id: OrganizationId) -> Result<Organization, OrgError> {
+    Ok(repo::restore_org(pool, id).await?)
+}
+
+/// Purpose: Get organization hierarchy
+/// Inputs: pool, id
+/// Output: List of ancestors and descendants
+/// Errors: Database
+pub async fn get_hierarchy(
+    pool: &PgPool,
+    id: OrganizationId,
+) -> Result<Vec<Organization>, OrgError> {
+    Ok(repo::get_hierarchy(pool, id).await?)
 }
 
 /// Purpose: Update organization

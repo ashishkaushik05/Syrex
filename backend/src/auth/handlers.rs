@@ -1,4 +1,6 @@
-use super::models::{Identity, LoginRequest, NewUser, UpdateProfileRequest};
+use super::models::{
+    Identity, ListUsersQuery, LoginRequest, NewUser, UpdateProfileRequest, UpdateUserRequest,
+};
 use super::service;
 use crate::auth::errors::AuthError;
 use actix_web::cookie::time::Duration;
@@ -81,4 +83,64 @@ pub async fn update_me(
 
     let profile = service::update_profile(&pool, identity.user_id, body.into_inner()).await?;
     Ok(HttpResponse::Ok().json(profile))
+}
+
+/// List all users with search and pagination
+pub async fn list_users(
+    pool: web::Data<PgPool>,
+    query: web::Query<ListUsersQuery>,
+) -> Result<impl Responder, AuthError> {
+    let (users, total) =
+        service::list_users(&pool, query.search.clone(), query.limit, query.offset).await?;
+
+    let limit = query.limit.unwrap_or(20).min(100);
+    let offset = query.offset.unwrap_or(0);
+
+    let response = crate::common::models::PaginatedResponse {
+        data: users,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
+}
+
+/// Get user by ID (admin operation)
+pub async fn get_user_by_id(
+    pool: web::Data<PgPool>,
+    id: web::Path<uuid::Uuid>,
+) -> Result<impl Responder, AuthError> {
+    let user = service::get_user_by_id(&pool, id.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(user))
+}
+
+/// Admin update user
+pub async fn update_user_admin(
+    pool: web::Data<PgPool>,
+    id: web::Path<uuid::Uuid>,
+    body: web::Json<UpdateUserRequest>,
+) -> Result<impl Responder, AuthError> {
+    let user = service::update_user_admin(
+        &pool,
+        id.into_inner(),
+        body.name.clone(),
+        body.email.clone(),
+        body.avatar_url.clone(),
+        body.status.clone(),
+    )
+    .await?;
+
+    Ok(HttpResponse::Ok().json(user))
+}
+
+/// Delete user (soft delete)
+pub async fn delete_user(
+    pool: web::Data<PgPool>,
+    id: web::Path<uuid::Uuid>,
+) -> Result<impl Responder, AuthError> {
+    service::delete_user(&pool, id.into_inner()).await?;
+    Ok(HttpResponse::NoContent().finish())
 }

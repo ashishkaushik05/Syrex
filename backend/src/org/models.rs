@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 /// Organization domain model
 /// Represents a node in the business hierarchy
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct Organization {
     pub id: OrganizationId,
     pub name: String,
@@ -45,6 +45,7 @@ pub struct UserOrgAssignment {
 pub struct ListOrgsQuery {
     pub org_type: Option<OrganizationType>,
     pub parent_id: Option<OrganizationId>,
+    pub search: Option<String>,
     pub include_deleted: Option<bool>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,

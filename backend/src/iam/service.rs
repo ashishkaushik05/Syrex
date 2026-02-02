@@ -94,3 +94,66 @@ pub async fn attach_permission_to_role_by_key(
     repo::attach_permission_to_role(pool, role.id, perm.id).await?;
     Ok(())
 }
+
+pub async fn list_roles(pool: &PgPool) -> Result<Vec<Role>, IamError> {
+    repo::list_roles(pool).await.map_err(IamError::Database)
+}
+
+pub async fn get_role(pool: &PgPool, id: RoleId) -> Result<Option<Role>, IamError> {
+    repo::get_role(pool, id).await.map_err(IamError::Database)
+}
+
+pub async fn list_permissions(pool: &PgPool) -> Result<Vec<Permission>, IamError> {
+    repo::list_permissions(pool)
+        .await
+        .map_err(IamError::Database)
+}
+
+pub async fn get_permission(
+    pool: &PgPool,
+    id: PermissionId,
+) -> Result<Option<Permission>, IamError> {
+    repo::get_permission(pool, id)
+        .await
+        .map_err(IamError::Database)
+}
+
+pub async fn list_role_permissions(
+    pool: &PgPool,
+    role_id: RoleId,
+) -> Result<Vec<Permission>, IamError> {
+    repo::list_role_permissions(pool, role_id)
+        .await
+        .map_err(IamError::Database)
+}
+
+pub async fn attach_permission_to_role(
+    pool: &PgPool,
+    role_id: RoleId,
+    permission_id: PermissionId,
+) -> Result<(), IamError> {
+    repo::attach_permission_to_role(pool, role_id, permission_id)
+        .await
+        .map_err(IamError::Database)
+}
+
+pub async fn detach_permission_from_role(
+    pool: &PgPool,
+    role_id: RoleId,
+    permission_id: PermissionId,
+) -> Result<(), IamError> {
+    repo::detach_permission_from_role(pool, role_id, permission_id)
+        .await
+        .map_err(IamError::Database)
+}
+
+pub async fn unassign_role(
+    pool: &PgPool,
+    role_id: RoleId,
+    user_id: UserId,
+    org_id: OrganizationId,
+) -> Result<(), IamError> {
+    repo::unassign_role_from_user(pool, role_id, user_id, org_id)
+        .await
+        .map_err(IamError::Database)
+}

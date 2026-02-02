@@ -1,0 +1,125 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE products\n        SET\n            name = COALESCE($1, name),\n            category = COALESCE($2, category),\n            description = COALESCE($3, description),\n            base_price = COALESCE($4, base_price),\n            tax_percentage = COALESCE($5, tax_percentage),\n            threshold = COALESCE($6, threshold),\n            warning_percentage = COALESCE($7, warning_percentage),\n            danger_percentage = COALESCE($8, danger_percentage),\n            brand_name = COALESCE($9, brand_name),\n            dimensions = COALESCE($10, dimensions),\n            filled_weight = COALESCE($11, filled_weight),\n            warranty_months = COALESCE($12, warranty_months),\n            grace_months = COALESCE($13, grace_months),\n            updated_at = NOW()\n        WHERE id = $14\n        RETURNING\n            id as \"id: ProductId\", name, category as \"category: ProductCategory\", description,\n            base_price, tax_percentage, threshold, warning_percentage, danger_percentage,\n            brand_name, dimensions, filled_weight, warranty_months, grace_months,\n            created_at, updated_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ProductId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "category: ProductCategory",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "base_price",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 5,
+        "name": "tax_percentage",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 6,
+        "name": "threshold",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "warning_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "danger_percentage",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "brand_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "dimensions",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "filled_weight",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 12,
+        "name": "warranty_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 13,
+        "name": "grace_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 14,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 15,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Numeric",
+        "Numeric",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text",
+        "Numeric",
+        "Int4",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f10bce6b351c9e7e6cb2d32c78f8a3117cc4415b17f11ec7fe2fca595ef96fee"
+}

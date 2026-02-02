@@ -1,6 +1,6 @@
 use super::models::{CreateOrgRequest, Organization, UpdateOrgRequest};
 use crate::business::metadata::{OrganizationId, OrganizationType};
-use sqlx::PgPool;
+use sqlx::{PgPool, QueryBuilder};
 use uuid::Uuid;
 
 /// Purpose: Create a new organization
@@ -71,156 +71,99 @@ pub async fn list_orgs(
     pool: &PgPool,
     org_type: Option<OrganizationType>,
     parent_id: Option<OrganizationId>,
+    search: Option<String>,
     include_deleted: bool,
     limit: Option<i64>,
     offset: Option<i64>,
 ) -> Result<Vec<Organization>, sqlx::Error> {
-    let limit = limit.unwrap_or(100).min(1000);
-    let offset = offset.unwrap_or(0);
+    let mut qb = QueryBuilder::new(
+        r#"SELECT 
+            id, name, type, parent_id, created_at, updated_at, deleted_at 
+           FROM organizations WHERE 1=1 "#,
+    );
 
-    // Build query based on filters
-    if let Some(org_type) = org_type {
-        if include_deleted {
-            sqlx::query_as!(
-                Organization,
-                r#"
-                SELECT
-                    id as "id: OrganizationId",
-                    name,
-                    type as "org_type: OrganizationType",
-                    parent_id as "parent_id: OrganizationId",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!",
-                    deleted_at
-                FROM organizations
-                WHERE type = $1
-                ORDER BY created_at DESC
-                LIMIT $2 OFFSET $3
-                "#,
-                org_type.to_string(),
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        } else {
-            sqlx::query_as!(
-                Organization,
-                r#"
-                SELECT
-                    id as "id: OrganizationId",
-                    name,
-                    type as "org_type: OrganizationType",
-                    parent_id as "parent_id: OrganizationId",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!",
-                    deleted_at
-                FROM organizations
-                WHERE type = $1 AND deleted_at IS NULL
-                ORDER BY created_at DESC
-                LIMIT $2 OFFSET $3
-                "#,
-                org_type.to_string(),
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        }
-    } else if let Some(parent_id) = parent_id {
-        if include_deleted {
-            sqlx::query_as!(
-                Organization,
-                r#"
-                SELECT
-                    id as "id: OrganizationId",
-                    name,
-                    type as "org_type: OrganizationType",
-                    parent_id as "parent_id: OrganizationId",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!",
-                    deleted_at
-                FROM organizations
-                WHERE parent_id = $1
-                ORDER BY created_at DESC
-                LIMIT $2 OFFSET $3
-                "#,
-                parent_id.0,
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        } else {
-            sqlx::query_as!(
-                Organization,
-                r#"
-                SELECT
-                    id as "id: OrganizationId",
-                    name,
-                    type as "org_type: OrganizationType",
-                    parent_id as "parent_id: OrganizationId",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!",
-                    deleted_at
-                FROM organizations
-                WHERE parent_id = $1 AND deleted_at IS NULL
-                ORDER BY created_at DESC
-                LIMIT $2 OFFSET $3
-                "#,
-                parent_id.0,
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        }
-    } else {
-        if include_deleted {
-            sqlx::query_as!(
-                Organization,
-                r#"
-                SELECT
-                    id as "id: OrganizationId",
-                    name,
-                    type as "org_type: OrganizationType",
-                    parent_id as "parent_id: OrganizationId",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!",
-                    deleted_at
-                FROM organizations
-                ORDER BY created_at DESC
-                LIMIT $1 OFFSET $2
-                "#,
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        } else {
-            sqlx::query_as!(
-                Organization,
-                r#"
-                SELECT
-                    id as "id: OrganizationId",
-                    name,
-                    type as "org_type: OrganizationType",
-                    parent_id as "parent_id: OrganizationId",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!",
-                    deleted_at
-                FROM organizations
-                WHERE deleted_at IS NULL
-                ORDER BY created_at DESC
-                LIMIT $1 OFFSET $2
-                "#,
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        }
+    if !include_deleted {
+        qb.push(" AND deleted_at IS NULL");
     }
+
+    if let Some(t) = org_type {
+        qb.push(" AND type = ");
+        qb.push_bind(t.to_string());
+    }
+
+    if let Some(pid) = parent_id {
+        qb.push(" AND parent_id = ");
+        qb.push_bind(pid.0);
+    }
+
+    if let Some(s) = search {
+        qb.push(" AND name ILIKE ");
+        qb.push_bind(format!("%{}%", s));
+    }
+
+    qb.push(" ORDER BY created_at DESC LIMIT ");
+    qb.push_bind(limit.unwrap_or(100).min(1000));
+    qb.push(" OFFSET ");
+    qb.push_bind(offset.unwrap_or(0));
+
+    qb.build_query_as::<Organization>().fetch_all(pool).await
+}
+
+pub async fn restore_org(pool: &PgPool, id: OrganizationId) -> Result<Organization, sqlx::Error> {
+    sqlx::query_as(
+        r#"
+        UPDATE organizations
+        SET deleted_at = NULL
+        WHERE id = $1
+        RETURNING
+            id,
+            name,
+            type,
+            parent_id,
+            created_at,
+            updated_at,
+            deleted_at
+        "#,
+    )
+    .bind(id.0)
+    .fetch_one(pool)
+    .await
+}
+
+pub async fn get_hierarchy(
+    pool: &PgPool,
+    id: OrganizationId,
+) -> Result<Vec<Organization>, sqlx::Error> {
+    sqlx::query_as(
+        r#"
+        WITH RECURSIVE hierarchy AS (
+            SELECT
+                id, name, type, parent_id, created_at, updated_at, deleted_at, 1 as level
+            FROM organizations
+            WHERE id = $1
+            
+            UNION ALL
+            
+            SELECT
+                c.id, c.name, c.type, c.parent_id, c.created_at, c.updated_at, c.deleted_at, p.level + 1
+            FROM organizations c
+            JOIN hierarchy p ON c.parent_id = p.id
+        )
+        SELECT 
+            id,
+            name,
+            type,
+            parent_id,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM hierarchy
+        ORDER BY level, name
+        "#,
+    )
+    .bind(id.0)
+    .fetch_all(pool)
+    .await
 }
 
 /// Purpose: Update organization

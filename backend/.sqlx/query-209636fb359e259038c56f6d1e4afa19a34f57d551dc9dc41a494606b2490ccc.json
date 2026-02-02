@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM role_permissions\n        WHERE role_id = $1 AND permission_id = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "209636fb359e259038c56f6d1e4afa19a34f57d551dc9dc41a494606b2490ccc"
+}

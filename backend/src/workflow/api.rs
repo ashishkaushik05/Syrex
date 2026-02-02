@@ -66,19 +66,94 @@ pub async fn transition_instance(
     Ok(HttpResponse::Ok().json(inst))
 }
 
+pub async fn list_definitions(pool: web::Data<PgPool>) -> Result<HttpResponse, WorkflowError> {
+    let defs = service::list_definitions(&pool).await?;
+    Ok(HttpResponse::Ok().json(defs))
+}
+
+pub async fn get_definition(
+    pool: web::Data<PgPool>,
+    id: web::Path<WorkflowDefinitionId>,
+) -> Result<HttpResponse, WorkflowError> {
+    let def = service::get_definition(&pool, id.into_inner()).await?;
+    match def {
+        Some(d) => Ok(HttpResponse::Ok().json(d)),
+        None => Err(WorkflowError::DefinitionNotFound),
+    }
+}
+
+pub async fn delete_definition(
+    pool: web::Data<PgPool>,
+    id: web::Path<WorkflowDefinitionId>,
+) -> Result<HttpResponse, WorkflowError> {
+    service::delete_definition(&pool, id.into_inner()).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+pub async fn list_states(
+    pool: web::Data<PgPool>,
+    id: web::Path<WorkflowDefinitionId>,
+) -> Result<HttpResponse, WorkflowError> {
+    let states = service::list_states(&pool, id.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(states))
+}
+
+pub async fn list_transitions(
+    pool: web::Data<PgPool>,
+    id: web::Path<WorkflowDefinitionId>,
+) -> Result<HttpResponse, WorkflowError> {
+    let transitions = service::list_transitions(&pool, id.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(transitions))
+}
+
+pub async fn list_instances(pool: web::Data<PgPool>) -> Result<HttpResponse, WorkflowError> {
+    let instances = service::list_instances(&pool).await?;
+    Ok(HttpResponse::Ok().json(instances))
+}
+
+pub async fn get_instance(
+    pool: web::Data<PgPool>,
+    id: web::Path<WorkflowInstanceId>,
+) -> Result<HttpResponse, WorkflowError> {
+    let inst = service::get_instance(&pool, id.into_inner()).await?;
+    match inst {
+        Some(i) => Ok(HttpResponse::Ok().json(i)),
+        None => Err(WorkflowError::InstanceNotFound),
+    }
+}
+
+pub async fn list_history(
+    pool: web::Data<PgPool>,
+    id: web::Path<WorkflowInstanceId>,
+) -> Result<HttpResponse, WorkflowError> {
+    let history = service::list_history(&pool, id.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(history))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/workflow")
             .route("/definitions", web::post().to(create_definition))
+            .route("/definitions", web::get().to(list_definitions))
+            .route("/definitions/{id}", web::get().to(get_definition))
+            .route("/definitions/{id}", web::delete().to(delete_definition))
             .route("/definitions/{id}/states", web::post().to(add_state))
+            .route("/definitions/{id}/states", web::get().to(list_states))
             .route(
                 "/definitions/{id}/transitions",
                 web::post().to(add_transition),
             )
+            .route(
+                "/definitions/{id}/transitions",
+                web::get().to(list_transitions),
+            )
             .route("/instances", web::post().to(create_instance))
+            .route("/instances", web::get().to(list_instances))
             .route(
                 "/instances/{id}/transition",
                 web::post().to(transition_instance),
-            ),
+            )
+            .route("/instances/{id}", web::get().to(get_instance))
+            .route("/instances/{id}/history", web::get().to(list_history)),
     );
 }

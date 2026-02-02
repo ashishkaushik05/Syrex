@@ -1,4 +1,39 @@
-use super::models::{AssignEngineerRequest, CreateComplaintRequest, ListComplaintsQuery};
+use super::models::{
+    AssignEngineerRequest, CreateComplaintRequest, ListComplaintsQuery, UpdateComplaintRequest,
+};
+
+// ... (existing imports)
+
+/// Purpose: Update details of a complaint
+/// Inputs: pool, complaint ID, request body
+/// Output: HTTP 200 with updated complaint
+/// Errors: 400 Bad Request, 404 Not Found, 500 Internal Server Error
+pub async fn update_complaint(
+    pool: web::Data<PgPool>,
+    id: web::Path<ComplaintId>,
+    req: web::Json<UpdateComplaintRequest>,
+) -> Result<impl Responder, AuthError> {
+    let complaint = service::update_complaint(&pool, id.into_inner(), req.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(complaint))
+}
+
+pub fn configure(cfg: &mut web::ServiceConfig) {
+    cfg.service(
+        web::scope("/complaints")
+            .route("", web::post().to(create_complaint))
+            .route("", web::get().to(list_complaints))
+            .route("/{id}", web::get().to(get_complaint))
+            .route("/{id}", web::patch().to(update_complaint))
+            .route("/{id}/assign", web::patch().to(assign_engineer))
+            .route("/{id}/resolve", web::patch().to(resolve_complaint))
+            .route("/{id}/reject", web::patch().to(reject_complaint))
+            .route("/{id}/close", web::patch().to(close_complaint)),
+    );
+}
+
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::{ComplaintId, UserId};
@@ -126,21 +161,4 @@ pub async fn close_complaint(
         .map_err(|e| -> AuthError { e.into() })?;
 
     Ok(HttpResponse::Ok().json(complaint))
-}
-
-/// Purpose: Configure complaint routes
-/// Inputs: service config
-/// Output: Configured routes
-/// Errors: None
-pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(
-        web::scope("/complaints")
-            .route("", web::post().to(create_complaint))
-            .route("", web::get().to(list_complaints))
-            .route("/{id}", web::get().to(get_complaint))
-            .route("/{id}/assign", web::patch().to(assign_engineer))
-            .route("/{id}/resolve", web::patch().to(resolve_complaint))
-            .route("/{id}/reject", web::patch().to(reject_complaint))
-            .route("/{id}/close", web::patch().to(close_complaint)),
-    );
 }

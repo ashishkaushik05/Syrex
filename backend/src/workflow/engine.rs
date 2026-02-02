@@ -69,6 +69,17 @@ pub async fn transition(
     // 7. Update instance
     repo::update_instance_state(&mut tx, instance.id, transition.to_state_id).await?;
 
+    // 7.5 Log history
+    repo::log_history(
+        &mut tx,
+        instance.id,
+        current_state.id,
+        transition.to_state_id,
+        action_key,
+        actor,
+    )
+    .await?;
+
     // 8. Commit state change
     tx.commit().await?;
 

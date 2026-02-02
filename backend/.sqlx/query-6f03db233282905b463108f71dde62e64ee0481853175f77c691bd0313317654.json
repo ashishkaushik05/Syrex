@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            id as \"id: _\",\n            user_id as \"user_id: _\",\n            org_id as \"org_id: _\",\n            entity_type as \"entity_type: AuditEntityType\",\n            entity_id,\n            action,\n            old_data,\n            new_data,\n            created_at as \"created_at!\"\n        FROM audit_logs\n        WHERE entity_type = $1 AND entity_id = $2\n        ORDER BY created_at DESC\n        ",
+  "query": "\n        SELECT\n            id as \"id: _\",\n            user_id as \"user_id: _\",\n            org_id as \"org_id: _\",\n            entity_type as \"entity_type: AuditEntityType\",\n            entity_id,\n            action,\n            old_data,\n            new_data,\n            created_at as \"created_at!\"\n        FROM audit_logs\n        WHERE org_id = $1\n        ORDER BY created_at DESC\n        LIMIT $2 OFFSET $3\n        ",
   "describe": {
     "columns": [
       {
@@ -51,8 +51,9 @@
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "Uuid"
+        "Uuid",
+        "Int8",
+        "Int8"
       ]
     },
     "nullable": [
@@ -67,5 +68,5 @@
       false
     ]
   },
-  "hash": "2859fb80b82c2c0d675ad06492b0227484f3cc0bfee8c25fb8ba3068aa6aec3a"
+  "hash": "6f03db233282905b463108f71dde62e64ee0481853175f77c691bd0313317654"
 }

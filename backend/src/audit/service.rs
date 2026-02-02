@@ -35,21 +35,65 @@ pub async fn record<T: Serialize>(
 }
 
 // Pass-throughs for read operations
+// Pass-throughs for read operations
 pub async fn list_by_entity(
     pool: &PgPool,
     entity_type: AuditEntityType,
     entity_id: Uuid,
-) -> Result<Vec<AuditLog>, sqlx::Error> {
-    repo::list_by_entity(pool, entity_type, entity_id).await
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<crate::common::models::PaginatedResponse<AuditLog>, sqlx::Error> {
+    let limit_val = limit.unwrap_or(20);
+    let offset_val = offset.unwrap_or(0);
+    let (data, total) =
+        repo::list_by_entity(pool, entity_type, entity_id, limit_val, offset_val).await?;
+
+    Ok(crate::common::models::PaginatedResponse {
+        data,
+        pagination: crate::common::models::PaginationMeta {
+            limit: limit_val,
+            offset: offset_val,
+            total,
+        },
+    })
 }
 
 pub async fn list_by_org(
     pool: &PgPool,
     org_id: OrganizationId,
-) -> Result<Vec<AuditLog>, sqlx::Error> {
-    repo::list_by_org(pool, org_id).await
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<crate::common::models::PaginatedResponse<AuditLog>, sqlx::Error> {
+    let limit_val = limit.unwrap_or(20);
+    let offset_val = offset.unwrap_or(0);
+    let (data, total) = repo::list_by_org(pool, org_id, limit_val, offset_val).await?;
+
+    Ok(crate::common::models::PaginatedResponse {
+        data,
+        pagination: crate::common::models::PaginationMeta {
+            limit: limit_val,
+            offset: offset_val,
+            total,
+        },
+    })
 }
 
-pub async fn list_by_user(pool: &PgPool, user_id: UserId) -> Result<Vec<AuditLog>, sqlx::Error> {
-    repo::list_by_user(pool, user_id).await
+pub async fn list_by_user(
+    pool: &PgPool,
+    user_id: UserId,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<crate::common::models::PaginatedResponse<AuditLog>, sqlx::Error> {
+    let limit_val = limit.unwrap_or(20);
+    let offset_val = offset.unwrap_or(0);
+    let (data, total) = repo::list_by_user(pool, user_id, limit_val, offset_val).await?;
+
+    Ok(crate::common::models::PaginatedResponse {
+        data,
+        pagination: crate::common::models::PaginationMeta {
+            limit: limit_val,
+            offset: offset_val,
+            total,
+        },
+    })
 }

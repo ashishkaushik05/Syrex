@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            p.id as \"id: PermissionId\",\n            p.key,\n            p.description,\n            p.created_at as \"created_at!\"\n        FROM permissions p\n        JOIN role_permissions rp ON rp.permission_id = p.id\n        WHERE rp.role_id = $1\n        ORDER BY p.key ASC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: PermissionId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "58a97e7239c74a8ac7d844440dc2ffb86b824ed45ec9b876d3069541e976a96e"
+}

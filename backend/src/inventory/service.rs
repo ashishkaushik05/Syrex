@@ -1,7 +1,9 @@
 use super::errors::InventoryError;
 use super::models::{Asset, CreateAssetRequest, SellAssetRequest, TransferAssetRequest};
 use super::repo;
-use crate::business::metadata::{AssetCondition, AssetId, AssetStatus, InventoryMovementType};
+use crate::business::metadata::{
+    AssetCondition, AssetId, AssetStatus, InventoryMovementType, OutletId, ProductId,
+};
 use crate::storage::StorageService;
 use chrono::Utc;
 use sqlx::PgPool;
@@ -168,4 +170,41 @@ pub async fn mark_sold(
 
     tx.commit().await?;
     Ok(updated_asset)
+}
+
+/// List assets with optional filters and pagination
+pub async fn list_assets(
+    pool: &PgPool,
+    outlet_id: Option<OutletId>,
+    product_id: Option<ProductId>,
+    status: Option<AssetStatus>,
+    search: Option<String>,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<Asset>, i64), InventoryError> {
+    let limit = limit.unwrap_or(20).min(100);
+    let offset = offset.unwrap_or(0);
+
+    repo::list_assets(pool, search, outlet_id, product_id, status, limit, offset)
+        .await
+        .map_err(InventoryError::from)
+}
+
+/// Update asset details (status, condition, location)
+pub async fn update_asset(
+    pool: &PgPool,
+    id: AssetId,
+    status: Option<AssetStatus>,
+    condition: Option<AssetCondition>,
+    current_outlet_id: Option<OutletId>,
+) -> Result<Asset, InventoryError> {
+    // 1. Verify existence
+    let _existing = repo::get_asset_by_id(pool, id)
+        .await?
+        .ok_or(InventoryError::NotFound)?;
+
+    // 2. Perform update
+    repo::update_asset(pool, id, status, condition, current_outlet_id)
+        .await
+        .map_err(InventoryError::from)
 }

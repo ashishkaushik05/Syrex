@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM user_role_assignments\n        WHERE user_id = $1 AND org_id = $2 AND role_id = $3\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "573e25f4b5681528a1e433dae5fba4e0031b09d952000548eb4347f8f0d4fdb3"
+}

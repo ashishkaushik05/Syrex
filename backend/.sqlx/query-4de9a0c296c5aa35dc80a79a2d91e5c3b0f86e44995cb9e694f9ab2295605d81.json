@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE assets\n        SET \n            status = COALESCE($1, status),\n            condition = COALESCE($2, condition),\n            current_outlet_id = COALESCE($3, current_outlet_id),\n            updated_at = NOW()\n        WHERE id = $4\n        RETURNING\n            id as \"id: AssetId\",\n            product_id as \"product_id: ProductId\",\n            serial_number,\n            status as \"status: AssetStatus\",\n            condition as \"condition: AssetCondition\",\n            current_outlet_id as \"current_outlet_id: OutletId\",\n            manufactured_at,\n            created_at,\n            updated_at,\n            attachments\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: AssetId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id: ProductId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "serial_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status: AssetStatus",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "condition: AssetCondition",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "current_outlet_id: OutletId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "manufactured_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 9,
+        "name": "attachments",
+        "type_info": "Jsonb"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "4de9a0c296c5aa35dc80a79a2d91e5c3b0f86e44995cb9e694f9ab2295605d81"
+}

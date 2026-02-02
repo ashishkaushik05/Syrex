@@ -87,31 +87,224 @@ pub async fn get_product(pool: &PgPool, id: ProductId) -> Result<Option<Product>
     .await
 }
 
-pub async fn list_products(pool: &PgPool) -> Result<Vec<Product>, sqlx::Error> {
+pub async fn list_products(
+    pool: &PgPool,
+    category: Option<ProductCategory>,
+    search: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<Product>, i64), sqlx::Error> {
+    let mut conditions = Vec::new();
+
+    // 1. Build conditions
+    if category.is_some() {
+        conditions.push("category = $1");
+    }
+    if let Some(_s) = search {
+        let idx = if category.is_some() { 2 } else { 1 };
+        conditions.push(format!("(name ILIKE ${} OR brand_name ILIKE ${})", idx, idx).leak());
+    }
+
+    let where_clause = if conditions.is_empty() {
+        String::new()
+    } else {
+        format!("WHERE {}", conditions.join(" AND "))
+    };
+
+    // 2. Count query
+    let count_query = format!("SELECT COUNT(*) as count FROM products {}", where_clause);
+
+    let total: i64 = if category.is_none() && search.is_none() {
+        sqlx::query_scalar("SELECT COUNT(*) as \"count!\" FROM products")
+            .fetch_one(pool)
+            .await?
+    } else if let Some(cat) = category {
+        if let Some(s) = search {
+            let pattern = format!("%{}%", s);
+            sqlx::query_scalar!(
+                r#"SELECT COUNT(*) as "count!" FROM products WHERE category = $1 AND (name ILIKE $2 OR brand_name ILIKE $2)"#,
+                cat.to_string(), // Enum as text
+                pattern
+            )
+            .fetch_one(pool)
+            .await?
+        } else {
+            sqlx::query_scalar!(
+                r#"SELECT COUNT(*) as "count!" FROM products WHERE category = $1"#,
+                cat.to_string()
+            )
+            .fetch_one(pool)
+            .await?
+        }
+    } else if let Some(s) = search {
+        let pattern = format!("%{}%", s);
+        sqlx::query_scalar!(
+            r#"SELECT COUNT(*) as "count!" FROM products WHERE name ILIKE $1 OR brand_name ILIKE $1"#,
+            pattern
+        )
+        .fetch_one(pool)
+        .await?
+    } else {
+        0 // Unreachable
+    };
+
+    // 3. List query
+    let products = if category.is_none() && search.is_none() {
+        sqlx::query_as!(
+            Product,
+            r#"
+            SELECT
+                id as "id: ProductId", name, category as "category: ProductCategory", description,
+                base_price, tax_percentage, threshold, warning_percentage, danger_percentage,
+                brand_name, dimensions, filled_weight, warranty_months, grace_months,
+                created_at, updated_at
+            FROM products
+            ORDER BY created_at DESC
+            LIMIT $1 OFFSET $2
+            "#,
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await?
+    } else if let Some(cat) = category {
+        if let Some(s) = search {
+            let pattern = format!("%{}%", s);
+            sqlx::query_as!(
+                Product,
+                r#"
+                SELECT
+                    id as "id: ProductId", name, category as "category: ProductCategory", description,
+                    base_price, tax_percentage, threshold, warning_percentage, danger_percentage,
+                    brand_name, dimensions, filled_weight, warranty_months, grace_months,
+                    created_at, updated_at
+                FROM products
+                WHERE category = $1 AND (name ILIKE $2 OR brand_name ILIKE $2)
+                ORDER BY created_at DESC
+                LIMIT $3 OFFSET $4
+                "#,
+                cat.to_string(),
+                pattern,
+                limit,
+                offset
+            )
+            .fetch_all(pool)
+            .await?
+        } else {
+            sqlx::query_as!(
+                Product,
+                r#"
+                SELECT
+                    id as "id: ProductId", name, category as "category: ProductCategory", description,
+                    base_price, tax_percentage, threshold, warning_percentage, danger_percentage,
+                    brand_name, dimensions, filled_weight, warranty_months, grace_months,
+                    created_at, updated_at
+                FROM products
+                WHERE category = $1
+                ORDER BY created_at DESC
+                LIMIT $2 OFFSET $3
+                "#,
+                cat.to_string(),
+                limit,
+                offset
+            )
+            .fetch_all(pool)
+            .await?
+        }
+    } else if let Some(s) = search {
+        let pattern = format!("%{}%", s);
+        sqlx::query_as!(
+            Product,
+            r#"
+            SELECT
+                id as "id: ProductId", name, category as "category: ProductCategory", description,
+                base_price, tax_percentage, threshold, warning_percentage, danger_percentage,
+                brand_name, dimensions, filled_weight, warranty_months, grace_months,
+                created_at, updated_at
+            FROM products
+            WHERE name ILIKE $1 OR brand_name ILIKE $1
+            ORDER BY created_at DESC
+            LIMIT $2 OFFSET $3
+            "#,
+            pattern,
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await?
+    } else {
+        vec![]
+    };
+
+    Ok((products, total))
+}
+
+pub async fn update_product(
+    pool: &PgPool,
+    id: ProductId,
+    name: Option<String>,
+    category: Option<ProductCategory>,
+    description: Option<String>,
+    base_price: Option<rust_decimal::Decimal>,
+    tax_percentage: Option<rust_decimal::Decimal>,
+    threshold: Option<i32>,
+    warning_percentage: Option<i32>,
+    danger_percentage: Option<i32>,
+    brand_name: Option<String>,
+    dimensions: Option<String>,
+    filled_weight: Option<rust_decimal::Decimal>,
+    warranty_months: Option<i32>,
+    grace_months: Option<i32>,
+) -> Result<Product, sqlx::Error> {
     sqlx::query_as!(
         Product,
         r#"
-        SELECT
-            id as "id: ProductId",
-            name,
-            category as "category: ProductCategory",
-            description,
-            base_price,
-            tax_percentage,
-            threshold,
-            warning_percentage,
-            danger_percentage,
-            brand_name,
-            dimensions,
-            filled_weight,
-            warranty_months,
-            grace_months,
-            created_at,
-            updated_at
-        FROM products
-        ORDER BY created_at DESC
-        "#
+        UPDATE products
+        SET
+            name = COALESCE($1, name),
+            category = COALESCE($2, category),
+            description = COALESCE($3, description),
+            base_price = COALESCE($4, base_price),
+            tax_percentage = COALESCE($5, tax_percentage),
+            threshold = COALESCE($6, threshold),
+            warning_percentage = COALESCE($7, warning_percentage),
+            danger_percentage = COALESCE($8, danger_percentage),
+            brand_name = COALESCE($9, brand_name),
+            dimensions = COALESCE($10, dimensions),
+            filled_weight = COALESCE($11, filled_weight),
+            warranty_months = COALESCE($12, warranty_months),
+            grace_months = COALESCE($13, grace_months),
+            updated_at = NOW()
+        WHERE id = $14
+        RETURNING
+            id as "id: ProductId", name, category as "category: ProductCategory", description,
+            base_price, tax_percentage, threshold, warning_percentage, danger_percentage,
+            brand_name, dimensions, filled_weight, warranty_months, grace_months,
+            created_at, updated_at
+        "#,
+        name,
+        category.map(|c| c.to_string()),
+        description,
+        base_price,
+        tax_percentage,
+        threshold,
+        warning_percentage,
+        danger_percentage,
+        brand_name,
+        dimensions,
+        filled_weight,
+        warranty_months,
+        grace_months,
+        id.0
     )
-    .fetch_all(pool)
+    .fetch_one(pool)
     .await
+}
+
+pub async fn delete_product(pool: &PgPool, id: ProductId) -> Result<(), sqlx::Error> {
+    // Hard delete for now as Product has no status field
+    sqlx::query!("DELETE FROM products WHERE id = $1", id.0)
+        .execute(pool)
+        .await?;
+    Ok(())
 }

@@ -71,3 +71,18 @@ pub struct LoginRequest {
     pub phone: String,
     pub password: Secret<String>,
 }
+
+#[derive(Debug, Deserialize)]
+pub struct ListUsersQuery {
+    pub search: Option<String>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateUserRequest {
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub avatar_url: Option<String>,
+    pub status: Option<String>,
+}

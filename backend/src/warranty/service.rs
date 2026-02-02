@@ -64,8 +64,10 @@ pub async fn list_warranties(
     pool: &PgPool,
     limit: i64,
     offset: i64,
+    outlet_id: Option<crate::business::metadata::OutletId>,
+    asset_id: Option<crate::business::metadata::AssetId>,
 ) -> Result<Vec<Warranty>, WarrantyError> {
-    Ok(repo::list_warranties(pool, limit, offset).await?)
+    Ok(repo::list_warranties(pool, limit, offset, outlet_id, asset_id).await?)
 }
 
 pub async fn get_warranty(pool: &PgPool, id: WarrantyId) -> Result<Warranty, WarrantyError> {

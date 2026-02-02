@@ -111,3 +111,40 @@ pub async fn update_profile(
 
     Ok(updated_user.into())
 }
+
+/// List users with search and pagination
+pub async fn list_users(
+    pool: &PgPool,
+    search: Option<String>,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<(Vec<User>, i64), AuthError> {
+    let limit = limit.unwrap_or(20).min(100);
+    let offset = offset.unwrap_or(0);
+
+    repo::list_users(pool, search.as_deref(), limit, offset).await
+}
+
+/// Get user by ID (admin operation)
+pub async fn get_user_by_id(pool: &PgPool, user_id: Uuid) -> Result<User, AuthError> {
+    repo::get_user_by_id(pool, user_id)
+        .await?
+        .ok_or(AuthError::InvalidCredentials)
+}
+
+/// Admin update user (can update status)
+pub async fn update_user_admin(
+    pool: &PgPool,
+    user_id: Uuid,
+    name: Option<String>,
+    email: Option<String>,
+    avatar_url: Option<String>,
+    status: Option<String>,
+) -> Result<User, AuthError> {
+    repo::update_user_admin(pool, user_id, name, email, avatar_url, status).await
+}
+
+/// Delete user (soft delete)
+pub async fn delete_user(pool: &PgPool, user_id: Uuid) -> Result<(), AuthError> {
+    repo::delete_user(pool, user_id).await
+}

@@ -179,3 +179,117 @@ pub async fn delete_expired_sessions(pool: &PgPool) -> Result<u64, AuthError> {
         .await?;
     Ok(result.rows_affected())
 }
+
+/// List users with optional search and pagination
+pub async fn list_users(
+    pool: &PgPool,
+    search: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<User>, i64), AuthError> {
+    let search_pattern = search.map(|s| format!("%{}%", s));
+
+    // Get total count
+    let total = if let Some(ref pattern) = search_pattern {
+        sqlx::query_scalar!(
+            r#"SELECT COUNT(*) as "count!" FROM users WHERE phone ILIKE $1 OR name ILIKE $1"#,
+            pattern
+        )
+        .fetch_one(pool)
+        .await?
+    } else {
+        sqlx::query_scalar!(r#"SELECT COUNT(*) as "count!" FROM users"#)
+            .fetch_one(pool)
+            .await?
+    };
+
+    // Get paginated results
+    let users = if let Some(ref pattern) = search_pattern {
+        sqlx::query_as!(
+            User,
+            r#"
+            SELECT id, phone, name, email, avatar_url, status, created_at
+            FROM users
+            WHERE phone ILIKE $1 OR name ILIKE $1
+            ORDER BY created_at DESC
+            LIMIT $2 OFFSET $3
+            "#,
+            pattern,
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await?
+    } else {
+        sqlx::query_as!(
+            User,
+            r#"
+            SELECT id, phone, name, email, avatar_url, status, created_at
+            FROM users
+            ORDER BY created_at DESC
+            LIMIT $1 OFFSET $2
+            "#,
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await?
+    };
+
+    Ok((users, total))
+}
+
+/// Admin update user (can update status)
+pub async fn update_user_admin(
+    pool: &PgPool,
+    id: Uuid,
+    name: Option<String>,
+    email: Option<String>,
+    avatar_url: Option<String>,
+    status: Option<String>,
+) -> Result<User, AuthError> {
+    // Build dynamic update query
+    let user = sqlx::query_as!(
+        User,
+        r#"
+        UPDATE users
+        SET 
+            name = COALESCE($1, name),
+            email = COALESCE($2, email),
+            avatar_url = COALESCE($3, avatar_url),
+            status = COALESCE($4, status)
+        WHERE id = $5
+        RETURNING id, phone, name, email, avatar_url, status, created_at
+        "#,
+        name,
+        email,
+        avatar_url,
+        status,
+        id
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| {
+        if e.as_database_error()
+            .map_or(false, |db_err| db_err.is_unique_violation())
+        {
+            AuthError::UserAlreadyExists
+        } else {
+            AuthError::DatabaseError(e)
+        }
+    })?;
+
+    Ok(user)
+}
+
+/// Soft delete user by setting status to 'deleted'
+pub async fn delete_user(pool: &PgPool, id: Uuid) -> Result<(), AuthError> {
+    sqlx::query!(r#"UPDATE users SET status = 'deleted' WHERE id = $1"#, id)
+        .execute(pool)
+        .await?;
+
+    // Also delete all sessions for this user
+    delete_sessions_by_user(pool, id).await?;
+
+    Ok(())
+}

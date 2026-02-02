@@ -57,3 +57,69 @@ pub async fn transition(
     let org_id = req.org_id.map(OrganizationId);
     engine::transition(pool, id, &req.action_key, actor, org_id).await
 }
+
+pub async fn list_definitions(pool: &PgPool) -> Result<Vec<WorkflowDefinition>, WorkflowError> {
+    repo::list_definitions(pool)
+        .await
+        .map_err(WorkflowError::Database)
+}
+
+pub async fn get_definition(
+    pool: &PgPool,
+    id: WorkflowDefinitionId,
+) -> Result<Option<WorkflowDefinition>, WorkflowError> {
+    repo::get_definition(pool, id)
+        .await
+        .map_err(WorkflowError::Database)
+}
+
+pub async fn delete_definition(
+    pool: &PgPool,
+    id: WorkflowDefinitionId,
+) -> Result<(), WorkflowError> {
+    repo::delete_definition(pool, id)
+        .await
+        .map_err(WorkflowError::Database)
+}
+
+pub async fn list_states(
+    pool: &PgPool,
+    def_id: WorkflowDefinitionId,
+) -> Result<Vec<WorkflowState>, WorkflowError> {
+    repo::list_states(pool, def_id)
+        .await
+        .map_err(WorkflowError::Database)
+}
+
+pub async fn list_transitions(
+    pool: &PgPool,
+    def_id: WorkflowDefinitionId,
+) -> Result<Vec<WorkflowTransition>, WorkflowError> {
+    repo::list_transitions(pool, def_id)
+        .await
+        .map_err(WorkflowError::Database)
+}
+
+pub async fn list_instances(pool: &PgPool) -> Result<Vec<WorkflowInstance>, WorkflowError> {
+    repo::list_instances(pool)
+        .await
+        .map_err(WorkflowError::Database)
+}
+
+pub async fn get_instance(
+    pool: &PgPool,
+    id: WorkflowInstanceId,
+) -> Result<Option<WorkflowInstance>, WorkflowError> {
+    repo::get_instance(pool, id)
+        .await
+        .map_err(WorkflowError::Database)
+}
+
+pub async fn list_history(
+    pool: &PgPool,
+    instance_id: WorkflowInstanceId,
+) -> Result<Vec<WorkflowInstanceHistory>, WorkflowError> {
+    repo::list_history(pool, instance_id)
+        .await
+        .map_err(WorkflowError::Database)
+}

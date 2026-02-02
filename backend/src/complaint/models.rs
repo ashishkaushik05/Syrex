@@ -65,6 +65,19 @@ pub struct AssignEngineerRequest {
     pub assigned_engineer: Uuid,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct UpdateComplaintRequest {
+    pub customer_name: Option<String>,
+    pub customer_phone: Option<String>,
+    pub alternate_phone: Option<String>,
+    pub address: Option<String>,
+    pub city: Option<String>,
+    pub state: Option<String>,
+    pub pincode: Option<String>,
+    pub description: Option<String>,
+    pub request_type: Option<ComplaintRequestType>,
+}
+
 /// Query parameters for listing complaints
 #[derive(Debug, Deserialize)]
 pub struct ListComplaintsQuery {

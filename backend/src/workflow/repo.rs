@@ -1,6 +1,7 @@
 use super::models::*;
 use crate::business::metadata::*;
 use sqlx::{PgPool, Postgres, Transaction};
+use uuid::Uuid;
 
 pub async fn create_definition(
     pool: &PgPool,
@@ -169,5 +170,109 @@ pub async fn get_instance(
         id.0
     )
     .fetch_optional(pool)
+    .await
+}
+
+pub async fn list_definitions(pool: &PgPool) -> Result<Vec<WorkflowDefinition>, sqlx::Error> {
+    sqlx::query_as!(
+        WorkflowDefinition,
+        r#"SELECT id as "id: _", key, version, created_at as "created_at!" FROM workflow_definitions ORDER BY key, version DESC"#
+    )
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn get_definition(
+    pool: &PgPool,
+    id: WorkflowDefinitionId,
+) -> Result<Option<WorkflowDefinition>, sqlx::Error> {
+    sqlx::query_as!(
+        WorkflowDefinition,
+        r#"SELECT id as "id: _", key, version, created_at as "created_at!" FROM workflow_definitions WHERE id = $1"#,
+        id.0
+    )
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn list_states(
+    pool: &PgPool,
+    def_id: WorkflowDefinitionId,
+) -> Result<Vec<WorkflowState>, sqlx::Error> {
+    sqlx::query_as!(
+        WorkflowState,
+        r#"SELECT id as "id: _", workflow_definition_id as "workflow_definition_id: _", key, is_terminal 
+           FROM workflow_states WHERE workflow_definition_id = $1 ORDER BY key ASC"#,
+        def_id.0
+    )
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn list_transitions(
+    pool: &PgPool,
+    def_id: WorkflowDefinitionId,
+) -> Result<Vec<WorkflowTransition>, sqlx::Error> {
+    sqlx::query_as!(
+        WorkflowTransition,
+        r#"SELECT id as "id: _", workflow_definition_id as "workflow_definition_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key, permission_key
+           FROM workflow_transitions WHERE workflow_definition_id = $1 ORDER BY action_key ASC"#,
+        def_id.0
+    )
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn delete_definition(pool: &PgPool, id: WorkflowDefinitionId) -> Result<(), sqlx::Error> {
+    sqlx::query!("DELETE FROM workflow_definitions WHERE id = $1", id.0)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn list_instances(pool: &PgPool) -> Result<Vec<WorkflowInstance>, sqlx::Error> {
+    sqlx::query_as!(
+        WorkflowInstance,
+        r#"SELECT id as "id: _", workflow_definition_id as "workflow_definition_id: _", current_state_id as "current_state_id: _", entity_type, entity_id, created_at as "created_at!"
+           FROM workflow_instances ORDER BY created_at DESC"#
+    )
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn log_history(
+    conn: &mut Transaction<'_, Postgres>,
+    instance_id: WorkflowInstanceId,
+    from_state_id: WorkflowStateId,
+    to_state_id: WorkflowStateId,
+    action_key: &str,
+    actor_id: Option<UserId>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"INSERT INTO workflow_instance_history (id, workflow_instance_id, from_state_id, to_state_id, action_key, actor_id)
+           VALUES ($1, $2, $3, $4, $5, $6)"#,
+        Uuid::new_v4(),
+        instance_id.0,
+        from_state_id.0,
+        to_state_id.0,
+        action_key,
+        actor_id.map(|id| id.0)
+    )
+    .execute(&mut **conn)
+    .await?;
+    Ok(())
+}
+
+pub async fn list_history(
+    pool: &PgPool,
+    instance_id: WorkflowInstanceId,
+) -> Result<Vec<WorkflowInstanceHistory>, sqlx::Error> {
+    sqlx::query_as!(
+        WorkflowInstanceHistory,
+        r#"SELECT id, workflow_instance_id as "workflow_instance_id: _", from_state_id as "from_state_id: _", to_state_id as "to_state_id: _", action_key, actor_id, created_at
+           FROM workflow_instance_history WHERE workflow_instance_id = $1 ORDER BY created_at DESC"#,
+        instance_id.0
+    )
+    .fetch_all(pool)
     .await
 }

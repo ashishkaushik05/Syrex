@@ -37,3 +37,11 @@ pub struct TransitionWarrantyRequest {
     pub action_key: String,
     pub org_id: Option<uuid::Uuid>, // Extracted from body if needed by workflow
 }
+
+#[derive(Debug, Deserialize)]
+pub struct ListWarrantiesQuery {
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+    pub outlet_id: Option<OutletId>,
+    pub asset_id: Option<AssetId>,
+}

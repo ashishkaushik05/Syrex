@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct Asset {
     pub id: AssetId,
     pub product_id: ProductId,
@@ -46,4 +46,21 @@ pub struct TransferAssetRequest {
 #[derive(Debug, Deserialize)]
 pub struct SellAssetRequest {
     pub note: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ListAssetsQuery {
+    pub outlet_id: Option<OutletId>,
+    pub product_id: Option<ProductId>,
+    pub status: Option<AssetStatus>,
+    pub search: Option<String>, // Search by serial number
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateAssetRequest {
+    pub status: Option<AssetStatus>,
+    pub condition: Option<AssetCondition>,
+    pub current_outlet_id: Option<OutletId>,
 }

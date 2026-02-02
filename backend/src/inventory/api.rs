@@ -1,4 +1,6 @@
-use super::models::{CreateAssetRequest, SellAssetRequest, TransferAssetRequest};
+use super::models::{
+    CreateAssetRequest, ListAssetsQuery, SellAssetRequest, TransferAssetRequest, UpdateAssetRequest,
+};
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::{AssetId, ProductId};
@@ -128,11 +130,62 @@ pub async fn mark_sold(
     Ok(HttpResponse::Ok().json(asset))
 }
 
+pub async fn list_assets(
+    pool: web::Data<PgPool>,
+    query: web::Query<ListAssetsQuery>,
+) -> Result<impl Responder, AuthError> {
+    let (assets, total) = service::list_assets(
+        &pool,
+        query.outlet_id,
+        query.product_id,
+        query.status,
+        query.search.clone(),
+        query.limit,
+        query.offset,
+    )
+    .await
+    .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
+
+    let limit = query.limit.unwrap_or(20).min(100);
+    let offset = query.offset.unwrap_or(0);
+
+    let response = crate::common::models::PaginatedResponse {
+        data: assets,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
+}
+
+pub async fn update_asset(
+    pool: web::Data<PgPool>,
+    id: web::Path<AssetId>,
+    req: web::Json<UpdateAssetRequest>,
+) -> Result<impl Responder, AuthError> {
+    let asset = service::update_asset(
+        &pool,
+        id.into_inner(),
+        req.status,
+        req.condition,
+        req.current_outlet_id,
+    )
+    .await
+    .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(asset))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/assets")
             .route("", web::post().to(create_asset))
+            .route("", web::get().to(list_assets))
             .route("/{serial}", web::get().to(get_asset))
+            .route("/{id}", web::patch().to(update_asset))
             .route("/{id}/transfer", web::post().to(transfer_asset))
             .route("/{id}/sold", web::post().to(mark_sold)),
     );

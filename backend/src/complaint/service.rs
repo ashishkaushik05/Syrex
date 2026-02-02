@@ -236,3 +236,20 @@ pub async fn close_complaint(pool: &PgPool, id: ComplaintId) -> Result<Complaint
     // Update to Closed status
     Ok(repo::update_status(pool, id, ComplaintStatus::Closed).await?)
 }
+
+/// Purpose: Update complaint details
+/// Inputs: pool, id, request
+/// Output: Updated complaint
+/// Errors: NotFound, Database
+pub async fn update_complaint(
+    pool: &PgPool,
+    id: ComplaintId,
+    req: super::models::UpdateComplaintRequest,
+) -> Result<Complaint, ComplaintError> {
+    // Check existence
+    if repo::get_complaint(pool, id).await?.is_none() {
+        return Err(ComplaintError::NotFound);
+    }
+
+    Ok(repo::update_complaint(pool, id, req).await?)
+}

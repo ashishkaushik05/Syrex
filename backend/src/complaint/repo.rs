@@ -382,3 +382,62 @@ pub async fn update_status(
     .fetch_one(pool)
     .await
 }
+
+/// Purpose: Update details of a complaint
+/// Inputs: pool, id, request
+/// Output: Updated complaint
+/// Errors: Database errors
+pub async fn update_complaint(
+    pool: &PgPool,
+    id: ComplaintId,
+    req: super::models::UpdateComplaintRequest,
+) -> Result<Complaint, sqlx::Error> {
+    sqlx::query_as!(
+        Complaint,
+        r#"
+        UPDATE complaints
+        SET
+            customer_name = COALESCE($2, customer_name),
+            customer_phone = COALESCE($3, customer_phone),
+            alternate_phone = COALESCE($4, alternate_phone),
+            address = COALESCE($5, address),
+            city = COALESCE($6, city),
+            state = COALESCE($7, state),
+            pincode = COALESCE($8, pincode),
+            description = COALESCE($9, description),
+            request_type = COALESCE($10, request_type),
+            updated_at = NOW()
+        WHERE id = $1
+        RETURNING
+            id as "id: ComplaintId",
+            asset_id as "asset_id: AssetId",
+            outlet_id as "outlet_id: OutletId",
+            customer_name,
+            customer_phone,
+            alternate_phone,
+            address,
+            city,
+            state,
+            pincode,
+            description,
+            request_type as "request_type: ComplaintRequestType",
+            assigned_asi,
+            assigned_engineer,
+            status as "status: ComplaintStatus",
+            created_at as "created_at!",
+            updated_at as "updated_at!"
+        "#,
+        id.0,
+        req.customer_name,
+        req.customer_phone,
+        req.alternate_phone,
+        req.address,
+        req.city,
+        req.state,
+        req.pincode,
+        req.description,
+        req.request_type.map(|t| t.to_string())
+    )
+    .fetch_one(pool)
+    .await
+}

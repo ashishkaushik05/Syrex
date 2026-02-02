@@ -1,6 +1,6 @@
 use super::models::{CreateWarrantyRequest, Warranty};
 use crate::business::metadata::{WarrantyId, WorkflowInstanceId};
-use sqlx::{PgPool, query_as};
+use sqlx::{PgPool, QueryBuilder, query_as};
 
 pub async fn create_warranty(
     pool: &PgPool,
@@ -70,27 +70,40 @@ pub async fn list_warranties(
     pool: &PgPool,
     limit: i64,
     offset: i64,
+    outlet_id: Option<crate::business::metadata::OutletId>,
+    asset_id: Option<crate::business::metadata::AssetId>,
 ) -> Result<Vec<Warranty>, sqlx::Error> {
-    query_as!(
-        Warranty,
+    let mut qb = QueryBuilder::new(
         r#"
         SELECT 
-            id as "id: _",
-            asset_id as "asset_id: _",
-            complaint_id as "complaint_id: _",
-            outlet_id as "outlet_id: _",
-            workflow_instance_id as "workflow_instance_id: _",
+            id,
+            asset_id,
+            complaint_id,
+            outlet_id,
+            workflow_instance_id,
             customer_name, customer_phone,
             purchase_date, warranty_expiry,
             test_report, notes,
             created_at, updated_at
         FROM warranties
-        ORDER BY created_at DESC
-        LIMIT $1 OFFSET $2
+        WHERE 1=1
         "#,
-        limit,
-        offset
-    )
-    .fetch_all(pool)
-    .await
+    );
+
+    if let Some(oid) = outlet_id {
+        qb.push(" AND outlet_id = ");
+        qb.push_bind(oid.0);
+    }
+
+    if let Some(aid) = asset_id {
+        qb.push(" AND asset_id = ");
+        qb.push_bind(aid.0);
+    }
+
+    qb.push(" ORDER BY created_at DESC LIMIT ");
+    qb.push_bind(limit);
+    qb.push(" OFFSET ");
+    qb.push_bind(offset);
+
+    qb.build_query_as::<Warranty>().fetch_all(pool).await
 }

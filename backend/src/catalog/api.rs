@@ -1,4 +1,4 @@
-use super::models::CreateProductRequest;
+use super::models::{CreateProductRequest, ListProductsQuery, UpdateProductRequest};
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::ProductId;
@@ -30,12 +30,72 @@ pub async fn get_product(
     }
 }
 
-pub async fn list_products(pool: web::Data<PgPool>) -> Result<impl Responder, AuthError> {
-    let products = service::list_products(&pool)
+pub async fn list_products(
+    pool: web::Data<PgPool>,
+    query: web::Query<ListProductsQuery>,
+) -> Result<impl Responder, AuthError> {
+    let (products, total) = service::list_products(
+        &pool,
+        query.category,
+        query.search.clone(),
+        query.limit,
+        query.offset,
+    )
+    .await
+    .map_err(AuthError::DatabaseError)?;
+
+    let limit = query.limit.unwrap_or(20).min(100);
+    let offset = query.offset.unwrap_or(0);
+
+    let response = crate::common::models::PaginatedResponse {
+        data: products,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
+}
+
+pub async fn update_product(
+    pool: web::Data<PgPool>,
+    id: web::Path<ProductId>,
+    req: web::Json<UpdateProductRequest>,
+) -> Result<impl Responder, AuthError> {
+    let product = service::update_product(
+        &pool,
+        id.into_inner(),
+        req.name.clone(),
+        req.category,
+        req.description.clone(),
+        req.base_price,
+        req.tax_percentage,
+        req.threshold,
+        req.warning_percentage,
+        req.danger_percentage,
+        req.brand_name.clone(),
+        req.dimensions.clone(),
+        req.filled_weight,
+        req.warranty_months,
+        req.grace_months,
+    )
+    .await
+    .map_err(AuthError::DatabaseError)?;
+
+    Ok(HttpResponse::Ok().json(product))
+}
+
+pub async fn delete_product(
+    pool: web::Data<PgPool>,
+    id: web::Path<ProductId>,
+) -> Result<impl Responder, AuthError> {
+    service::delete_product(&pool, id.into_inner())
         .await
         .map_err(AuthError::DatabaseError)?;
 
-    Ok(HttpResponse::Ok().json(products))
+    Ok(HttpResponse::NoContent().finish())
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
@@ -43,6 +103,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         web::scope("/products")
             .route("", web::post().to(create_product))
             .route("", web::get().to(list_products))
-            .route("/{id}", web::get().to(get_product)),
+            .route("/{id}", web::get().to(get_product))
+            .route("/{id}", web::patch().to(update_product))
+            .route("/{id}", web::delete().to(delete_product)),
     );
 }

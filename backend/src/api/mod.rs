@@ -13,7 +13,21 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::scope("")
                     .wrap(crate::auth::middleware::AuthMiddleware)
                     .route("/me", web::get().to(crate::auth::handlers::get_me))
-                    .route("/me", web::patch().to(crate::auth::handlers::update_me)),
+                    .route("/me", web::patch().to(crate::auth::handlers::update_me))
+                    // User management endpoints (admin)
+                    .route("/users", web::get().to(crate::auth::handlers::list_users))
+                    .route(
+                        "/users/{id}",
+                        web::get().to(crate::auth::handlers::get_user_by_id),
+                    )
+                    .route(
+                        "/users/{id}",
+                        web::patch().to(crate::auth::handlers::update_user_admin),
+                    )
+                    .route(
+                        "/users/{id}",
+                        web::delete().to(crate::auth::handlers::delete_user),
+                    ),
             ),
     );
 
