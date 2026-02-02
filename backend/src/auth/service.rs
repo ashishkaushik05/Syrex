@@ -1,6 +1,10 @@
 use super::errors::AuthError;
-use super::models::{NewUser, Session, UpdateProfileRequest, User, UserProfile};
+use super::models::{
+    AuthMeResponse, NewUser, Session, UpdateProfileRequest, User, UserOrgSummary, UserProfile,
+};
 use super::repo;
+use crate::business::metadata::{OrganizationId, UserId};
+use crate::{iam, org};
 use argon2::{
     Argon2,
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
@@ -72,7 +76,10 @@ pub async fn cleanup_sessions(pool: &PgPool) -> Result<(), AuthError> {
     Ok(())
 }
 
-pub async fn verify_session(pool: &PgPool, token: &str) -> Result<Option<Session>, AuthError> {
+pub async fn verify_session(
+    pool: &PgPool,
+    token: &str,
+) -> Result<Option<(Session, User)>, AuthError> {
     let token_uuid = Uuid::parse_str(token).map_err(|_| AuthError::InvalidSession)?;
     repo::get_session(pool, token_uuid).await
 }
@@ -88,6 +95,50 @@ pub async fn get_profile(pool: &PgPool, user_id: Uuid) -> Result<UserProfile, Au
         .await?
         .ok_or(AuthError::InvalidCredentials)?; // Or a Not Found error, but creds usually implies user context
     Ok(user.into())
+}
+
+pub async fn get_full_profile(pool: &PgPool, user_id: Uuid) -> Result<AuthMeResponse, AuthError> {
+    // 1. Get basic user profile
+    let user_profile = get_profile(pool, user_id).await?;
+
+    // 2. Get user's organizations
+    let orgs = org::repo::list_orgs_for_user(pool, user_id)
+        .await
+        .map_err(|e| AuthError::DatabaseError(sqlx::Error::from(e)))?; // Assuming OrgError wraps sqlx or similar
+
+    let mut user_org_summaries = Vec::new();
+
+    for org in orgs {
+        let org_id = OrganizationId(org.id.0);
+        let uid = UserId(user_id);
+
+        // 3. Get roles in this org
+        let roles = iam::repo::list_roles_for_user(pool, uid, org_id)
+            .await
+            .map_err(|e| AuthError::DatabaseError(e))?;
+
+        let role_names: Vec<String> = roles.into_iter().map(|r| r.name).collect();
+
+        // 4. Get effective permissions in this org
+        let perms = iam::repo::get_effective_permissions(pool, uid, org_id)
+            .await
+            .map_err(|e| AuthError::DatabaseError(e))?;
+
+        let mut perm_list: Vec<String> = perms.into_iter().collect();
+        perm_list.sort();
+
+        user_org_summaries.push(UserOrgSummary {
+            id: org.id.0,
+            name: org.name,
+            roles: role_names,
+            permissions: perm_list,
+        });
+    }
+
+    Ok(AuthMeResponse {
+        user: user_profile,
+        orgs: user_org_summaries,
+    })
 }
 
 pub async fn update_profile(

@@ -86,3 +86,18 @@ pub struct UpdateUserRequest {
     pub avatar_url: Option<String>,
     pub status: Option<String>,
 }
+
+#[derive(Debug, Serialize)]
+pub struct UserOrgSummary {
+    pub id: Uuid,
+    pub name: String,
+    pub roles: Vec<String>,
+    pub permissions: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AuthMeResponse {
+    #[serde(flatten)]
+    pub user: UserProfile,
+    pub orgs: Vec<UserOrgSummary>,
+}

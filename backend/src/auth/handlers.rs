@@ -66,7 +66,7 @@ pub async fn get_me(
         .cloned()
         .ok_or(AuthError::InvalidSession)?;
 
-    let profile = service::get_profile(&pool, identity.user_id).await?;
+    let profile = service::get_full_profile(&pool, identity.user_id).await?;
     Ok(HttpResponse::Ok().json(profile))
 }
 

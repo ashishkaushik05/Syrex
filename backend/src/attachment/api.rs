@@ -3,9 +3,10 @@ use crate::attachment::{
     models::{FinalizeAttachmentRequest, PresignUploadRequest},
     service,
 };
+use crate::auth::models::Identity;
 use crate::business::metadata::{AttachmentEntityType, AttachmentId};
 use crate::storage::MinioClient;
-use actix_web::{HttpResponse, delete, get, post, web};
+use actix_web::{HttpMessage, HttpRequest, HttpResponse, delete, get, post, web};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -37,9 +38,15 @@ async fn presign_upload(
 async fn finalize_attachment(
     pool: web::Data<PgPool>,
     req: web::Json<FinalizeAttachmentRequest>,
-    // TODO: Extract user_id from session/auth middleware
+    http_req: HttpRequest,
 ) -> Result<HttpResponse, AttachmentError> {
-    let user_id = None; // TODO: Get from auth context
+    let identity = http_req
+        .extensions()
+        .get::<Identity>()
+        .cloned()
+        .ok_or(AttachmentError::Unauthorized)?;
+
+    let user_id = Some(identity.user_id);
     let attachment = service::finalize_attachment(&pool, req.into_inner(), user_id).await?;
     Ok(HttpResponse::Created().json(attachment))
 }
@@ -82,10 +89,16 @@ async fn delete_attachment(
     pool: web::Data<PgPool>,
     minio: web::Data<MinioClient>,
     id: web::Path<Uuid>,
-    // TODO: Extract user_id from session/auth middleware
+    req: HttpRequest,
 ) -> Result<HttpResponse, AttachmentError> {
+    let identity = req
+        .extensions()
+        .get::<Identity>()
+        .cloned()
+        .ok_or(AttachmentError::Unauthorized)?;
+
     let attachment_id = AttachmentId(*id);
-    let user_id = Uuid::nil(); // TODO: Get from auth context
+    let user_id = identity.user_id;
     service::delete_attachment(&pool, &minio, attachment_id, user_id).await?;
     Ok(HttpResponse::NoContent().finish())
 }

@@ -142,20 +142,40 @@ pub async fn create_session(
     Ok(session)
 }
 
-pub async fn get_session(pool: &PgPool, token: Uuid) -> Result<Option<Session>, AuthError> {
-    let session = sqlx::query_as!(
-        Session,
+pub async fn get_session(pool: &PgPool, token: Uuid) -> Result<Option<(Session, User)>, AuthError> {
+    let result = sqlx::query!(
         r#"
-        SELECT id, user_id, expires_at, created_at
-        FROM sessions
-        WHERE id = $1::uuid AND expires_at > NOW()
+        SELECT 
+            s.id as session_id, s.user_id, s.expires_at, s.created_at as session_created_at,
+            u.id as user_id_check, u.phone, u.name, u.email, u.avatar_url, u.status, u.created_at as user_created_at
+        FROM sessions s
+        JOIN users u ON s.user_id = u.id
+        WHERE s.id = $1::uuid AND s.expires_at > NOW()
         "#,
         token
     )
     .fetch_optional(pool)
     .await?;
 
-    Ok(session)
+    Ok(result.map(|r| {
+        (
+            Session {
+                id: r.session_id,
+                user_id: r.user_id,
+                expires_at: r.expires_at,
+                created_at: r.session_created_at,
+            },
+            User {
+                id: r.user_id, // Trust the join
+                phone: r.phone,
+                name: r.name,
+                email: r.email,
+                avatar_url: r.avatar_url,
+                status: r.status,
+                created_at: r.user_created_at,
+            },
+        )
+    }))
 }
 
 pub async fn delete_session(pool: &PgPool, token: Uuid) -> Result<(), AuthError> {
