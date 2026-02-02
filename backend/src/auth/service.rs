@@ -101,30 +101,44 @@ pub async fn get_full_profile(pool: &PgPool, user_id: Uuid) -> Result<AuthMeResp
     // 1. Get basic user profile
     let user_profile = get_profile(pool, user_id).await?;
 
-    // 2. Get user's organizations
+    let uid = UserId(user_id);
+
+    // 2. Batch query: Get all organizations for user
     let orgs = org::repo::list_orgs_for_user(pool, user_id)
         .await
-        .map_err(|e| AuthError::DatabaseError(sqlx::Error::from(e)))?; // Assuming OrgError wraps sqlx or similar
+        .map_err(|e| AuthError::DatabaseError(sqlx::Error::from(e)))?;
 
+    // 3. Batch query: Get all roles across all orgs (1 query instead of N)
+    let all_roles = iam::repo::get_all_roles_for_user(pool, uid)
+        .await
+        .map_err(|e| AuthError::DatabaseError(e))?;
+
+    // 4. Batch query: Get all permissions across all orgs (1 query instead of N)
+    let all_permissions = iam::repo::get_all_permissions_for_user(pool, uid)
+        .await
+        .map_err(|e| AuthError::DatabaseError(e))?;
+
+    // 5. Group roles by org_id in memory
+    let mut roles_by_org: std::collections::HashMap<OrganizationId, Vec<String>> =
+        std::collections::HashMap::new();
+    for (org_id, role) in all_roles {
+        roles_by_org
+            .entry(org_id)
+            .or_insert_with(Vec::new)
+            .push(role.name);
+    }
+
+    // 6. Build response by combining org data with roles and permissions
     let mut user_org_summaries = Vec::new();
-
     for org in orgs {
         let org_id = OrganizationId(org.id.0);
-        let uid = UserId(user_id);
 
-        // 3. Get roles in this org
-        let roles = iam::repo::list_roles_for_user(pool, uid, org_id)
-            .await
-            .map_err(|e| AuthError::DatabaseError(e))?;
+        let role_names = roles_by_org.get(&org_id).cloned().unwrap_or_default();
 
-        let role_names: Vec<String> = roles.into_iter().map(|r| r.name).collect();
-
-        // 4. Get effective permissions in this org
-        let perms = iam::repo::get_effective_permissions(pool, uid, org_id)
-            .await
-            .map_err(|e| AuthError::DatabaseError(e))?;
-
-        let mut perm_list: Vec<String> = perms.into_iter().collect();
+        let mut perm_list: Vec<String> = all_permissions
+            .get(&org_id)
+            .map(|set| set.iter().map(|pk| pk.to_string()).collect())
+            .unwrap_or_default();
         perm_list.sort();
 
         user_org_summaries.push(UserOrgSummary {

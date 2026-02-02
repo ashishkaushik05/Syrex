@@ -54,10 +54,28 @@ pub struct Session {
     pub created_at: DateTime<Utc>,
 }
 
+use crate::iam::models::PermissionKey;
+
 #[derive(Debug, Deserialize, Clone)]
 pub struct Identity {
     pub user_id: Uuid,
     pub phone: String,
+    /// All organization IDs the user belongs to
+    pub orgs: Vec<Uuid>,
+    /// All effective permissions across all orgs (cached for O(1) lookup)
+    pub permissions: std::collections::HashSet<PermissionKey>,
+}
+
+impl Identity {
+    /// Check if user has a specific permission (O(1) lookup)
+    pub fn has_permission(&self, permission: PermissionKey) -> bool {
+        self.permissions.contains(&permission)
+    }
+
+    /// Check if user belongs to a specific organization
+    pub fn in_org(&self, org_id: Uuid) -> bool {
+        self.orgs.contains(&org_id)
+    }
 }
 
 #[derive(Deserialize)]

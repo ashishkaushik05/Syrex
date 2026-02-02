@@ -207,29 +207,73 @@ pub async fn unassign_role_handler(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/iam")
-            .route("/roles", web::get().to(list_roles))
-            .route("/roles", web::post().to(create_role))
-            .route("/roles/{id}", web::get().to(get_role))
-            .route(
-                "/roles/{id}/permissions",
-                web::get().to(list_role_permissions),
+            // Read operations - require IamView
+            .service(
+                web::resource("/roles")
+                    .route(web::get().to(list_roles))
+                    .wrap(PermissionGuard::new(PermissionKey::IamView)),
             )
-            .route("/roles/{id}/permissions", web::post().to(attach_permission))
-            .route(
-                "/roles/{id}/permissions/{perm_id}",
-                web::delete().to(detach_permission),
+            .service(
+                web::resource("/roles/{id}")
+                    .route(web::get().to(get_role))
+                    .wrap(PermissionGuard::new(PermissionKey::IamView)),
             )
-            .route("/permissions", web::get().to(list_permissions))
-            .route("/permissions", web::post().to(create_permission))
-            .route("/permissions/{id}", web::get().to(get_permission)),
+            .service(
+                web::resource("/roles/{id}/permissions")
+                    .route(web::get().to(list_role_permissions))
+                    .wrap(PermissionGuard::new(PermissionKey::IamView)),
+            )
+            .service(
+                web::resource("/permissions")
+                    .route(web::get().to(list_permissions))
+                    .wrap(PermissionGuard::new(PermissionKey::IamView)),
+            )
+            .service(
+                web::resource("/permissions/{id}")
+                    .route(web::get().to(get_permission))
+                    .wrap(PermissionGuard::new(PermissionKey::IamView)),
+            )
+            // Write operations - require IamManage
+            .service(
+                web::resource("/roles")
+                    .route(web::post().to(create_role))
+                    .wrap(PermissionGuard::new(PermissionKey::IamManage)),
+            )
+            .service(
+                web::resource("/roles/{id}/permissions")
+                    .route(web::post().to(attach_permission))
+                    .wrap(PermissionGuard::new(PermissionKey::IamManage)),
+            )
+            .service(
+                web::resource("/permissions")
+                    .route(web::post().to(create_permission))
+                    .wrap(PermissionGuard::new(PermissionKey::IamManage)),
+            )
+            // Delete operations - require IamManage
+            .service(
+                web::resource("/roles/{id}/permissions/{perm_id}")
+                    .route(web::delete().to(detach_permission))
+                    .wrap(PermissionGuard::new(PermissionKey::IamManage)),
+            ),
     );
 
-    // Assignment route
+    // Assignment routes - require IamManage
     cfg.service(
         web::scope("/orgs/{org_id}/users/{user_id}/roles")
-            .route("", web::post().to(assign_role))
-            .route("/{role_id}", web::delete().to(unassign_role_handler)),
+            .service(
+                web::resource("")
+                    .route(web::post().to(assign_role))
+                    .wrap(PermissionGuard::new(PermissionKey::IamManage)),
+            )
+            .service(
+                web::resource("/{role_id}")
+                    .route(web::delete().to(unassign_role_handler))
+                    .wrap(PermissionGuard::new(PermissionKey::IamManage)),
+            ),
     );
 }

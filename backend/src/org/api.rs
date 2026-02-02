@@ -205,18 +205,68 @@ pub async fn list_orgs_for_user(
 /// Output: Configured routes
 /// Errors: None
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/orgs")
-            .route("", web::post().to(create_org))
-            .route("", web::get().to(list_orgs))
-            .route("/{id}", web::get().to(get_org))
-            .route("/{id}", web::patch().to(update_org))
-            .route("/{id}", web::delete().to(delete_org))
-            .route("/{id}/users/{user_id}", web::post().to(assign_user))
-            .route("/{id}/users/{user_id}", web::delete().to(unassign_user))
-            .route("/{id}/users", web::get().to(list_users_for_org))
-            .route("/users/{user_id}", web::get().to(list_orgs_for_user))
-            .route("/{id}/restore", web::post().to(restore_org))
-            .route("/{id}/hierarchy", web::get().to(get_hierarchy)),
+            // Read operations - require OrgView
+            .service(
+                web::resource("")
+                    .route(web::get().to(list_orgs))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgView)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::get().to(get_org))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgView)),
+            )
+            .service(
+                web::resource("/{id}/users")
+                    .route(web::get().to(list_users_for_org))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgView)),
+            )
+            .service(
+                web::resource("/users/{user_id}")
+                    .route(web::get().to(list_orgs_for_user))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgView)),
+            )
+            .service(
+                web::resource("/{id}/hierarchy")
+                    .route(web::get().to(get_hierarchy))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgView)),
+            )
+            // Write operations - require OrgManage
+            .service(
+                web::resource("")
+                    .route(web::post().to(create_org))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgManage)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::patch().to(update_org))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgManage)),
+            )
+            .service(
+                web::resource("/{id}/users/{user_id}")
+                    .route(web::post().to(assign_user))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgManage)),
+            )
+            .service(
+                web::resource("/{id}/users/{user_id}")
+                    .route(web::delete().to(unassign_user))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgManage)),
+            )
+            .service(
+                web::resource("/{id}/restore")
+                    .route(web::post().to(restore_org))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgManage)),
+            )
+            // Delete operations - require OrgManage
+            .service(
+                web::resource("/{id}")
+                    .route(web::delete().to(delete_org))
+                    .wrap(PermissionGuard::new(PermissionKey::OrgManage)),
+            ),
     );
 }

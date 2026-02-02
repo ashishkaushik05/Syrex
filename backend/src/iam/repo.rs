@@ -1,6 +1,6 @@
 use super::models::{
-    CreatePermissionRequest, CreateRoleRequest, EffectivePermission, Permission, Role,
-    UserRoleAssignment,
+    CreatePermissionRequest, CreateRoleRequest, EffectivePermission, Permission, PermissionKey,
+    Role, UserRoleAssignment,
 };
 use crate::business::metadata::{OrganizationId, PermissionId, RoleId, UserId};
 use sqlx::PgPool;
@@ -122,6 +122,103 @@ pub async fn list_roles_for_user(
     )
     .fetch_all(pool)
     .await
+}
+
+/// Get all roles for a user across all organizations (batch query to avoid N+1)
+/// Returns Vec<(OrganizationId, Role)> for grouping by org
+pub async fn get_all_roles_for_user(
+    pool: &PgPool,
+    user_id: UserId,
+) -> Result<Vec<(OrganizationId, Role)>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"
+        SELECT 
+            ura.org_id,
+            r.id as role_id,
+            r.name as role_name,
+            r.created_at as role_created_at
+        FROM user_role_assignments ura
+        JOIN roles r ON r.id = ura.role_id
+        WHERE ura.user_id = $1
+        ORDER BY ura.org_id, r.name
+        "#,
+        user_id.0
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            (
+                OrganizationId(row.org_id),
+                Role {
+                    id: RoleId(row.role_id),
+                    name: row.role_name,
+                    created_at: row.role_created_at,
+                },
+            )
+        })
+        .collect())
+}
+
+/// Get all permissions for a user across all organizations (batch query to avoid N+1)
+/// Returns HashMap<OrganizationId, HashSet<PermissionKey>> for O(1) org lookup and permission checks
+pub async fn get_all_permissions_for_user(
+    pool: &PgPool,
+    user_id: UserId,
+) -> Result<std::collections::HashMap<OrganizationId, HashSet<PermissionKey>>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"
+        SELECT DISTINCT
+            ura.org_id,
+            p.key as permission_key
+        FROM user_role_assignments ura
+        JOIN role_permissions rp ON rp.role_id = ura.role_id
+        JOIN permissions p ON p.id = rp.permission_id
+        WHERE ura.user_id = $1
+        ORDER BY ura.org_id, p.key
+        "#,
+        user_id.0
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let mut result = std::collections::HashMap::new();
+    for row in rows {
+        // Parse string into PermissionKey, skip invalid permissions
+        if let Ok(perm_key) = row.permission_key.parse::<PermissionKey>() {
+            result
+                .entry(OrganizationId(row.org_id))
+                .or_insert_with(HashSet::new)
+                .insert(perm_key);
+        }
+    }
+
+    Ok(result)
+}
+
+/// Get all organization IDs for a user (batch query)
+pub async fn get_all_orgs_for_user(
+    pool: &PgPool,
+    user_id: UserId,
+) -> Result<Vec<OrganizationId>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"
+        SELECT DISTINCT org_id
+        FROM user_role_assignments
+        WHERE user_id = $1
+        ORDER BY org_id
+        "#,
+        user_id.0
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .map(|row| OrganizationId(row.org_id))
+        .collect())
 }
 
 /// Get effective permissions for a user in an organization

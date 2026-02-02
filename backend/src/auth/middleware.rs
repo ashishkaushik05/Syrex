@@ -9,6 +9,7 @@ use futures_util::future::LocalBoxFuture;
 use sqlx::PgPool;
 use std::future::{Ready, ready};
 use std::rc::Rc;
+use std::sync::Arc;
 
 // There are two parts to Actix middleware:
 // 1. The factory (AuthMiddleware) which creates the service
@@ -76,14 +77,40 @@ where
                 }
             };
 
-            // 3. Validate Session
-            // Note: service::validate_session does not fetch User struct yet, just Session.
-            // We might want to fetch User to get phone number for Identity.
+            // 3. Validate Session and populate Identity with cached permissions
             let identity = match service::verify_session(pool, session_cookie.value()).await {
-                Ok(Some((session, user))) => Identity {
-                    user_id: session.user_id,
-                    phone: user.phone,
-                },
+                Ok(Some((session, user))) => {
+                    use crate::business::metadata::UserId;
+                    use crate::iam;
+
+                    let user_id = UserId(session.user_id);
+
+                    // Batch query: Get all orgs for user
+                    let orgs = iam::repo::get_all_orgs_for_user(pool, user_id)
+                        .await
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|org_id| org_id.0)
+                        .collect();
+
+                    // Batch query: Get all permissions across all orgs
+                    let all_permissions = iam::repo::get_all_permissions_for_user(pool, user_id)
+                        .await
+                        .unwrap_or_default();
+
+                    // Flatten all permissions into a single HashSet for O(1) lookup
+                    let mut permissions = std::collections::HashSet::new();
+                    for (_org_id, perms) in all_permissions {
+                        permissions.extend(perms); // Already PermissionKey
+                    }
+
+                    Arc::new(Identity {
+                        user_id: session.user_id,
+                        phone: user.phone,
+                        orgs,
+                        permissions,
+                    })
+                }
                 Ok(None) => {
                     // Session not found / expired
                     return svc.call(req).await;
