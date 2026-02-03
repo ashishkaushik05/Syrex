@@ -42,10 +42,26 @@ pub async fn list_by_user(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/audit")
-            .route("/entity/{type}/{id}", web::get().to(list_by_entity))
-            .route("/org/{id}", web::get().to(list_by_org))
-            .route("/user/{id}", web::get().to(list_by_user)),
+            // All audit operations are read-only and require AuditView
+            .service(
+                web::resource("/entity/{type}/{id}")
+                    .route(web::get().to(list_by_entity))
+                    .wrap(PermissionGuard::new(PermissionKey::AuditView)),
+            )
+            .service(
+                web::resource("/org/{id}")
+                    .route(web::get().to(list_by_org))
+                    .wrap(PermissionGuard::new(PermissionKey::AuditView)),
+            )
+            .service(
+                web::resource("/user/{id}")
+                    .route(web::get().to(list_by_user))
+                    .wrap(PermissionGuard::new(PermissionKey::AuditView)),
+            ),
     );
 }

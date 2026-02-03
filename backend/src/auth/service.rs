@@ -58,9 +58,9 @@ pub async fn login(pool: &PgPool, phone: &str, password: &str) -> Result<Session
         return Err(AuthError::InvalidCredentials); // Or explicit suspended error
     }
 
-    // 1. Session Rotation: Invalidate all existing sessions for this user
-    // This enforces "single active session" policy and prevents fixation
-    repo::delete_sessions_by_user(pool, user.id).await?;
+    // 1. Session Max Limit: Keep max 4 existing sessions for this user (5th will be created)
+    // This allows concurrent logins (e.g., mobile + desktop) but prevents infinite sessions
+    repo::prune_user_sessions(pool, user.id, 4).await?;
 
     let token = generate_session_token();
     let expires_at = Utc::now() + Duration::days(SESSION_LENGTH_DAYS);
@@ -84,11 +84,24 @@ pub async fn verify_session(
     repo::get_session(pool, token_uuid).await
 }
 
+pub async fn list_sessions(pool: &PgPool, user_id: Uuid) -> Result<Vec<Session>, AuthError> {
+    repo::list_sessions_by_user(pool, user_id).await
+}
+
+pub async fn renew_session(pool: &PgPool, token: &str) -> Result<Session, AuthError> {
+    let token_uuid = Uuid::parse_str(token).map_err(|_| AuthError::InvalidSession)?;
+    let new_expiry = Utc::now() + Duration::days(SESSION_LENGTH_DAYS);
+    repo::renew_session(pool, token_uuid, new_expiry).await
+}
+
+pub async fn revoke_session(pool: &PgPool, token: &str) -> Result<(), AuthError> {
+    let token_uuid = Uuid::parse_str(token).map_err(|_| AuthError::InvalidSession)?;
+    repo::delete_session(pool, token_uuid).await
+}
+
 pub async fn logout(pool: &PgPool, token: &str) -> Result<(), AuthError> {
-    if let Ok(token_uuid) = Uuid::parse_str(token) {
-        repo::delete_session(pool, token_uuid).await?;
-    }
-    Ok(())
+    let token_uuid = Uuid::parse_str(token).map_err(|_| AuthError::InvalidSession)?;
+    repo::delete_session(pool, token_uuid).await
 }
 pub async fn get_profile(pool: &PgPool, user_id: Uuid) -> Result<UserProfile, AuthError> {
     let user = repo::get_user_by_id(pool, user_id)

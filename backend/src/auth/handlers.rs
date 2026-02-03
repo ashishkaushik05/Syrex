@@ -144,3 +144,69 @@ pub async fn delete_user(
     service::delete_user(&pool, id.into_inner()).await?;
     Ok(HttpResponse::NoContent().finish())
 }
+
+/// Refresh session (extend expiry)
+pub async fn refresh_session(
+    pool: web::Data<PgPool>,
+    req: HttpRequest,
+) -> Result<HttpResponse, AuthError> {
+    if let Some(cookie) = req.cookie("syrex_session") {
+        let session = service::renew_session(&pool, cookie.value()).await?;
+
+        let cookie = Cookie::build("syrex_session", session.id.to_string())
+            .path("/")
+            .http_only(true)
+            .same_site(SameSite::Lax)
+            .secure(cfg!(not(debug_assertions)))
+            .max_age(Duration::days(7))
+            .finish();
+
+        Ok(HttpResponse::Ok()
+            .cookie(cookie)
+            .json(serde_json::json!({ "status": "refreshed" })))
+    } else {
+        Err(AuthError::InvalidSession)
+    }
+}
+
+/// List active sessions for current user
+pub async fn list_sessions(
+    pool: web::Data<PgPool>,
+    req: HttpRequest,
+) -> Result<impl Responder, AuthError> {
+    let identity = req
+        .extensions()
+        .get::<Identity>()
+        .cloned()
+        .ok_or(AuthError::InvalidSession)?;
+
+    let sessions = service::list_sessions(&pool, identity.user_id).await?;
+    Ok(HttpResponse::Ok().json(sessions))
+}
+
+/// Revoke a specific session
+pub async fn revoke_session(
+    pool: web::Data<PgPool>,
+    id: web::Path<String>,
+    req: HttpRequest,
+) -> Result<impl Responder, AuthError> {
+    let identity = req
+        .extensions()
+        .get::<Identity>()
+        .cloned()
+        .ok_or(AuthError::InvalidSession)?;
+
+    let token = id.into_inner();
+
+    // Verify ownership
+    if let Some((session, _)) = service::verify_session(&pool, &token).await? {
+        if session.user_id == identity.user_id {
+            service::revoke_session(&pool, &token).await?;
+            return Ok(HttpResponse::NoContent().finish());
+        }
+    }
+
+    // Check if user is admin (optional, for now strictly own sessions)
+    // If not found or not owned:
+    Err(AuthError::Forbidden)
+}

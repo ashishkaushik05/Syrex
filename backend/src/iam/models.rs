@@ -84,6 +84,14 @@ pub enum PermissionKey {
     ReportsView,
     #[serde(rename = "reports:export")]
     ReportsExport,
+
+    // Workflow permissions
+    #[serde(rename = "workflow:view")]
+    WorkflowView,
+    #[serde(rename = "workflow:manage")]
+    WorkflowManage,
+    #[serde(rename = "workflow:execute")]
+    WorkflowExecute,
 }
 
 impl PermissionKey {
@@ -117,6 +125,9 @@ impl PermissionKey {
             Self::UsersDelete => "users:delete",
             Self::ReportsView => "reports:view",
             Self::ReportsExport => "reports:export",
+            Self::WorkflowView => "workflow:view",
+            Self::WorkflowManage => "workflow:manage",
+            Self::WorkflowExecute => "workflow:execute",
         }
     }
 }
@@ -159,6 +170,9 @@ impl FromStr for PermissionKey {
             "users:delete" => Ok(Self::UsersDelete),
             "reports:view" => Ok(Self::ReportsView),
             "reports:export" => Ok(Self::ReportsExport),
+            "workflow:view" => Ok(Self::WorkflowView),
+            "workflow:manage" => Ok(Self::WorkflowManage),
+            "workflow:execute" => Ok(Self::WorkflowExecute),
             _ => Err(format!("Unknown permission key: {}", s)),
         }
     }

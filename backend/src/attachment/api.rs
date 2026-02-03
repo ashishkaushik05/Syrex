@@ -6,24 +6,49 @@ use crate::attachment::{
 use crate::auth::models::Identity;
 use crate::business::metadata::{AttachmentEntityType, AttachmentId};
 use crate::storage::MinioClient;
-use actix_web::{HttpMessage, HttpRequest, HttpResponse, delete, get, post, web};
+use actix_web::{HttpMessage, HttpRequest, HttpResponse, web};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/attachments")
-            .service(presign_upload)
-            .service(finalize_attachment)
-            .service(get_download_url)
-            .service(list_by_entity)
-            .service(delete_attachment),
+            // Read operations - require AttachmentRead
+            .service(
+                web::resource("/{id}/download")
+                    .route(web::get().to(get_download_url))
+                    .wrap(PermissionGuard::new(PermissionKey::AttachmentRead)),
+            )
+            .service(
+                web::resource("/entity/{entity_type}/{entity_id}")
+                    .route(web::get().to(list_by_entity))
+                    .wrap(PermissionGuard::new(PermissionKey::AttachmentRead)),
+            )
+            // Write operations - require AttachmentWrite
+            .service(
+                web::resource("/presign")
+                    .route(web::post().to(presign_upload))
+                    .wrap(PermissionGuard::new(PermissionKey::AttachmentWrite)),
+            )
+            .service(
+                web::resource("")
+                    .route(web::post().to(finalize_attachment))
+                    .wrap(PermissionGuard::new(PermissionKey::AttachmentWrite)),
+            )
+            // Delete operations - require AttachmentDelete
+            .service(
+                web::resource("/{id}")
+                    .route(web::delete().to(delete_attachment))
+                    .wrap(PermissionGuard::new(PermissionKey::AttachmentDelete)),
+            ),
     );
 }
 
 /// POST /api/v1/attachments/presign
 /// Generate presigned upload URL
-#[post("/presign")]
 async fn presign_upload(
     minio: web::Data<MinioClient>,
     req: web::Json<PresignUploadRequest>,
@@ -34,7 +59,6 @@ async fn presign_upload(
 
 /// POST /api/v1/attachments
 /// Finalize attachment after upload
-#[post("")]
 async fn finalize_attachment(
     pool: web::Data<PgPool>,
     req: web::Json<FinalizeAttachmentRequest>,
@@ -53,7 +77,6 @@ async fn finalize_attachment(
 
 /// GET /api/v1/attachments/{id}/download
 /// Get presigned download URL
-#[get("/{id}/download")]
 async fn get_download_url(
     pool: web::Data<PgPool>,
     minio: web::Data<MinioClient>,
@@ -66,7 +89,6 @@ async fn get_download_url(
 
 /// GET /api/v1/attachments/entity/{type}/{id}
 /// List attachments by entity
-#[get("/entity/{entity_type}/{entity_id}")]
 async fn list_by_entity(
     pool: web::Data<PgPool>,
     path: web::Path<(String, Uuid)>,
@@ -84,7 +106,6 @@ async fn list_by_entity(
 
 /// DELETE /api/v1/attachments/{id}
 /// Delete attachment
-#[delete("/{id}")]
 async fn delete_attachment(
     pool: web::Data<PgPool>,
     minio: web::Data<MinioClient>,

@@ -99,12 +99,38 @@ pub async fn delete_product(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/products")
-            .route("", web::post().to(create_product))
-            .route("", web::get().to(list_products))
-            .route("/{id}", web::get().to(get_product))
-            .route("/{id}", web::patch().to(update_product))
-            .route("/{id}", web::delete().to(delete_product)),
+            // Read operations - require CatalogRead
+            .service(
+                web::resource("")
+                    .route(web::get().to(list_products))
+                    .wrap(PermissionGuard::new(PermissionKey::CatalogRead)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::get().to(get_product))
+                    .wrap(PermissionGuard::new(PermissionKey::CatalogRead)),
+            )
+            // Write operations - require CatalogWrite
+            .service(
+                web::resource("")
+                    .route(web::post().to(create_product))
+                    .wrap(PermissionGuard::new(PermissionKey::CatalogWrite)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::patch().to(update_product))
+                    .wrap(PermissionGuard::new(PermissionKey::CatalogWrite)),
+            )
+            // Delete operations - require CatalogDelete
+            .service(
+                web::resource("/{id}")
+                    .route(web::delete().to(delete_product))
+                    .wrap(PermissionGuard::new(PermissionKey::CatalogDelete)),
+            ),
     );
 }

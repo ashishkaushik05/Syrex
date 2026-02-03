@@ -81,13 +81,43 @@ pub async fn restore_outlet(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/outlets")
-            .route("", web::post().to(create_outlet))
-            .route("", web::get().to(list_outlets))
-            .route("/{id}", web::get().to(get_outlet))
-            .route("/{id}", web::patch().to(update_outlet))
-            .route("/{id}", web::delete().to(delete_outlet))
-            .route("/{id}/restore", web::post().to(restore_outlet)),
+            // Read operations - require OutletRead
+            .service(
+                web::resource("")
+                    .route(web::get().to(list_outlets))
+                    .wrap(PermissionGuard::new(PermissionKey::OutletRead)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::get().to(get_outlet))
+                    .wrap(PermissionGuard::new(PermissionKey::OutletRead)),
+            )
+            // Write operations - require OutletWrite
+            .service(
+                web::resource("")
+                    .route(web::post().to(create_outlet))
+                    .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::patch().to(update_outlet))
+                    .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
+            )
+            .service(
+                web::resource("/{id}/restore")
+                    .route(web::post().to(restore_outlet))
+                    .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
+            )
+            // Delete operations - require OutletDelete
+            .service(
+                web::resource("/{id}")
+                    .route(web::delete().to(delete_outlet))
+                    .wrap(PermissionGuard::new(PermissionKey::OutletDelete)),
+            ),
     );
 }

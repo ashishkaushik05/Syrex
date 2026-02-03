@@ -49,11 +49,32 @@ pub async fn transition(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
-        web::scope("/api/v1/warranties")
-            .route("", web::post().to(create))
-            .route("", web::get().to(list))
-            .route("/{id}", web::get().to(get))
-            .route("/{id}/transition", web::post().to(transition)),
+        web::scope("/warranties")
+            // Read operations - require WarrantyRead
+            .service(
+                web::resource("")
+                    .route(web::get().to(list))
+                    .wrap(PermissionGuard::new(PermissionKey::WarrantyRead)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::get().to(get))
+                    .wrap(PermissionGuard::new(PermissionKey::WarrantyRead)),
+            )
+            // Write operations - require WarrantyWrite
+            .service(
+                web::resource("")
+                    .route(web::post().to(create))
+                    .wrap(PermissionGuard::new(PermissionKey::WarrantyWrite)),
+            )
+            .service(
+                web::resource("/{id}/transition")
+                    .route(web::post().to(transition))
+                    .wrap(PermissionGuard::new(PermissionKey::WarrantyWrite)),
+            ),
     );
 }

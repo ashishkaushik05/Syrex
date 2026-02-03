@@ -180,13 +180,42 @@ pub async fn update_asset(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/assets")
-            .route("", web::post().to(create_asset))
-            .route("", web::get().to(list_assets))
-            .route("/{serial}", web::get().to(get_asset))
-            .route("/{id}", web::patch().to(update_asset))
-            .route("/{id}/transfer", web::post().to(transfer_asset))
-            .route("/{id}/sold", web::post().to(mark_sold)),
+            // Read operations - require AssetsRead
+            .service(
+                web::resource("")
+                    .route(web::get().to(list_assets))
+                    .wrap(PermissionGuard::new(PermissionKey::AssetsRead)),
+            )
+            .service(
+                web::resource("/{serial}")
+                    .route(web::get().to(get_asset))
+                    .wrap(PermissionGuard::new(PermissionKey::AssetsRead)),
+            )
+            // Write operations - require AssetsWrite
+            .service(
+                web::resource("")
+                    .route(web::post().to(create_asset))
+                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::patch().to(update_asset))
+                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+            )
+            .service(
+                web::resource("/{id}/transfer")
+                    .route(web::post().to(transfer_asset))
+                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+            )
+            .service(
+                web::resource("/{id}/sold")
+                    .route(web::post().to(mark_sold))
+                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+            ),
     );
 }

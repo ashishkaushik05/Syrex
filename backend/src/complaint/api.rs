@@ -21,16 +21,53 @@ pub async fn update_complaint(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/complaints")
-            .route("", web::post().to(create_complaint))
-            .route("", web::get().to(list_complaints))
-            .route("/{id}", web::get().to(get_complaint))
-            .route("/{id}", web::patch().to(update_complaint))
-            .route("/{id}/assign", web::patch().to(assign_engineer))
-            .route("/{id}/resolve", web::patch().to(resolve_complaint))
-            .route("/{id}/reject", web::patch().to(reject_complaint))
-            .route("/{id}/close", web::patch().to(close_complaint)),
+            // Read operations - require ComplaintRead
+            .service(
+                web::resource("")
+                    .route(web::get().to(list_complaints))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintRead)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::get().to(get_complaint))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintRead)),
+            )
+            // Write operations - require ComplaintWrite
+            .service(
+                web::resource("")
+                    .route(web::post().to(create_complaint))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+            )
+            .service(
+                web::resource("/{id}")
+                    .route(web::patch().to(update_complaint))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+            )
+            .service(
+                web::resource("/{id}/assign")
+                    .route(web::patch().to(assign_engineer))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+            )
+            .service(
+                web::resource("/{id}/resolve")
+                    .route(web::patch().to(resolve_complaint))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+            )
+            .service(
+                web::resource("/{id}/reject")
+                    .route(web::patch().to(reject_complaint))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+            )
+            .service(
+                web::resource("/{id}/close")
+                    .route(web::patch().to(close_complaint))
+                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+            ),
     );
 }
 

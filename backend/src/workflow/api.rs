@@ -178,29 +178,57 @@ pub async fn list_history(
 }
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    use crate::iam::models::PermissionKey;
+    use crate::middleware::PermissionGuard;
+
     cfg.service(
         web::scope("/workflow")
-            .route("/definitions", web::post().to(create_definition))
-            .route("/definitions", web::get().to(list_definitions))
-            .route("/definitions/{id}", web::get().to(get_definition))
-            .route("/definitions/{id}", web::delete().to(delete_definition))
-            .route("/definitions/{id}/states", web::post().to(add_state))
-            .route("/definitions/{id}/states", web::get().to(list_states))
-            .route(
-                "/definitions/{id}/transitions",
-                web::post().to(add_transition),
+            // Definition Management - Require WorkflowManage
+            .service(
+                web::resource("/definitions")
+                    .route(web::post().to(create_definition))
+                    .route(web::get().to(list_definitions))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowManage)),
             )
-            .route(
-                "/definitions/{id}/transitions",
-                web::get().to(list_transitions),
+            .service(
+                web::resource("/definitions/{id}")
+                    .route(web::get().to(get_definition))
+                    .route(web::delete().to(delete_definition))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowManage)),
             )
-            .route("/instances", web::post().to(create_instance))
-            .route("/instances", web::get().to(list_instances))
-            .route(
-                "/instances/{id}/transition",
-                web::post().to(transition_instance),
+            .service(
+                web::resource("/definitions/{id}/states")
+                    .route(web::post().to(add_state))
+                    .route(web::get().to(list_states))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowManage)),
             )
-            .route("/instances/{id}", web::get().to(get_instance))
-            .route("/instances/{id}/history", web::get().to(list_history)),
+            .service(
+                web::resource("/definitions/{id}/transitions")
+                    .route(web::post().to(add_transition))
+                    .route(web::get().to(list_transitions))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowManage)),
+            )
+            // Instance Management - Require WorkflowExecute
+            .service(
+                web::resource("/instances")
+                    .route(web::post().to(create_instance))
+                    .route(web::get().to(list_instances))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowExecute)),
+            )
+            .service(
+                web::resource("/instances/{id}")
+                    .route(web::get().to(get_instance))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowExecute)),
+            )
+            .service(
+                web::resource("/instances/{id}/transition")
+                    .route(web::post().to(transition_instance))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowExecute)),
+            )
+            .service(
+                web::resource("/instances/{id}/history")
+                    .route(web::get().to(list_history))
+                    .wrap(PermissionGuard::new(PermissionKey::WorkflowExecute)),
+            ),
     );
 }

@@ -313,3 +313,70 @@ pub async fn delete_user(pool: &PgPool, id: Uuid) -> Result<(), AuthError> {
 
     Ok(())
 }
+
+pub async fn list_sessions_by_user(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Vec<Session>, AuthError> {
+    let sessions = sqlx::query_as!(
+        Session,
+        r#"
+        SELECT id, user_id, expires_at, created_at
+        FROM sessions
+        WHERE user_id = $1 AND expires_at > NOW()
+        ORDER BY created_at DESC
+        "#,
+        user_id
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(sessions)
+}
+
+pub async fn renew_session(
+    pool: &PgPool,
+    session_id: Uuid,
+    new_expiry: DateTime<Utc>,
+) -> Result<Session, AuthError> {
+    let session = sqlx::query_as!(
+        Session,
+        r#"
+        UPDATE sessions
+        SET expires_at = $2
+        WHERE id = $1
+        RETURNING id, user_id, expires_at, created_at
+        "#,
+        session_id,
+        new_expiry
+    )
+    .fetch_one(pool) // Will fail if session not found/expired
+    .await?;
+    Ok(session)
+}
+
+pub async fn prune_user_sessions(
+    pool: &PgPool,
+    user_id: Uuid,
+    max_sessions: i64,
+) -> Result<(), AuthError> {
+    // Keep only the 'max_sessions' most recent sessions
+    // Using a subquery to find IDs to KEEP
+    // Note: If fewer than max_sessions exist, nothing is deleted.
+    sqlx::query!(
+        r#"
+        DELETE FROM sessions
+        WHERE user_id = $1
+        AND id NOT IN (
+            SELECT id FROM sessions
+            WHERE user_id = $1
+            ORDER BY created_at DESC
+            LIMIT $2
+        )
+        "#,
+        user_id,
+        max_sessions
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}

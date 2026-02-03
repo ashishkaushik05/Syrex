@@ -9,9 +9,21 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/users", web::post().to(crate::auth::handlers::register))
             .route("/login", web::post().to(crate::auth::handlers::login))
             .route("/logout", web::post().to(crate::auth::handlers::logout))
+            .route(
+                "/refresh",
+                web::post().to(crate::auth::handlers::refresh_session),
+            )
             .service(
                 web::scope("")
                     .wrap(crate::auth::middleware::AuthMiddleware)
+                    .route(
+                        "/sessions",
+                        web::get().to(crate::auth::handlers::list_sessions),
+                    )
+                    .route(
+                        "/sessions/{id}",
+                        web::delete().to(crate::auth::handlers::revoke_session),
+                    )
                     .route("/me", web::get().to(crate::auth::handlers::get_me))
                     .route("/me", web::patch().to(crate::auth::handlers::update_me))
                     // User management endpoints (admin)
