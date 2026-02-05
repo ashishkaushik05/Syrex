@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT COUNT(*)::bigint\n            FROM (\n                SELECT 1 FROM assets a\n                WHERE a.current_outlet_id IS NOT NULL\n                  AND a.status != 'sold'\n                GROUP BY a.current_outlet_id, a.product_id\n            ) t\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "45c717f23c528e47585c9984314a1b576ec296c2207b10ec75225ee1c51c2f41"
+}

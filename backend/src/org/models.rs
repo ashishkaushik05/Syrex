@@ -17,9 +17,16 @@ pub struct Organization {
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
+use validator::Validate;
+
 /// Create organization request
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct CreateOrgRequest {
+    #[validate(length(
+        min = 1,
+        max = 100,
+        message = "Name must be between 1 and 100 characters"
+    ))]
     pub name: String,
     #[serde(rename = "type")]
     pub org_type: OrganizationType,
@@ -27,8 +34,9 @@ pub struct CreateOrgRequest {
 }
 
 /// Update organization request
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct UpdateOrgRequest {
+    #[validate(length(min = 1, max = 100))]
     pub name: Option<String>,
     pub parent_id: Option<OrganizationId>,
 }
@@ -41,10 +49,11 @@ pub struct UserOrgAssignment {
 }
 
 /// Query parameters for listing organizations
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct ListOrgsFilters {
     pub org_type: Option<OrganizationType>,
     pub parent_id: Option<OrganizationId>,
+    #[validate(length(max = 50))]
     pub search: Option<String>,
     pub include_deleted: Option<bool>,
 }

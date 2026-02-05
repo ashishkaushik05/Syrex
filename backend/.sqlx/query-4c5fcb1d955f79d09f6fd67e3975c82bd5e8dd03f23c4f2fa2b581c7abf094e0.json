@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT \n                p.id as \"id!\",\n                p.name as \"name!\",\n                COUNT(l.id)::bigint as \"count!\"\n            FROM products p\n            JOIN assets a ON a.product_id = p.id\n            JOIN inventory_ledger l ON l.asset_id = a.id\n            WHERE l.movement_type = 'outward'\n            GROUP BY p.id, p.name\n            ORDER BY \"count!\" DESC\n            LIMIT $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "4c5fcb1d955f79d09f6fd67e3975c82bd5e8dd03f23c4f2fa2b581c7abf094e0"
+}

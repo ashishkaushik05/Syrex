@@ -1,14 +1,17 @@
 use super::models::{
-    CreateAssetRequest, ListAssetsQuery, SellAssetRequest, TransferAssetRequest, UpdateAssetRequest,
+    BatchTransferRequest, CreateAssetRequest, ListAssetsQuery, SellAssetRequest,
+    TransferAssetRequest, UpdateAssetRequest,
 };
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::{AssetId, ProductId};
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use crate::storage::StorageService;
 use actix_multipart::Multipart;
 use actix_web::{HttpResponse, Responder, web};
 use futures_util::StreamExt;
 use sqlx::PgPool;
+use validator::Validate; // Added import
 
 pub async fn create_asset(
     pool: web::Data<PgPool>,
@@ -85,18 +88,23 @@ pub async fn create_asset(
         manufactured_at: None,
     };
 
+    // Manually validate request since it's multipart
+    if let Err(e) = req.validate() {
+        return Err(AuthError::InvalidInput(e.to_string()));
+    }
+
     let asset = service::create_asset(&pool, &storage, req, image_data)
         .await
         .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
 
-    Ok(HttpResponse::Ok().json(asset))
+    Ok(HttpResponse::Created().json(asset))
 }
 
 pub async fn get_asset(
     pool: web::Data<PgPool>,
     serial: web::Path<String>,
 ) -> Result<impl Responder, AuthError> {
-    let asset = service::get_asset(&pool, &serial)
+    let asset = service::get_asset(&pool, &serial.into_inner())
         .await
         .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
 
@@ -109,7 +117,7 @@ pub async fn get_asset(
 pub async fn transfer_asset(
     pool: web::Data<PgPool>,
     id: web::Path<AssetId>,
-    req: web::Json<TransferAssetRequest>,
+    req: ValidatedJson<TransferAssetRequest>,
 ) -> Result<impl Responder, AuthError> {
     let asset = service::transfer_asset(&pool, id.into_inner(), req.into_inner())
         .await
@@ -121,7 +129,7 @@ pub async fn transfer_asset(
 pub async fn mark_sold(
     pool: web::Data<PgPool>,
     id: web::Path<AssetId>,
-    req: web::Json<SellAssetRequest>,
+    req: ValidatedJson<SellAssetRequest>,
 ) -> Result<impl Responder, AuthError> {
     let asset = service::mark_sold(&pool, id.into_inner(), req.into_inner())
         .await
@@ -132,8 +140,9 @@ pub async fn mark_sold(
 
 pub async fn list_assets(
     pool: web::Data<PgPool>,
-    query: web::Query<ListAssetsQuery>,
+    query: ValidatedQuery<ListAssetsQuery>,
 ) -> Result<impl Responder, AuthError> {
+    let query = query.into_inner();
     let (assets, total) = service::list_assets(
         &pool,
         query.outlet_id,
@@ -164,8 +173,9 @@ pub async fn list_assets(
 pub async fn update_asset(
     pool: web::Data<PgPool>,
     id: web::Path<AssetId>,
-    req: web::Json<UpdateAssetRequest>,
+    req: ValidatedJson<UpdateAssetRequest>,
 ) -> Result<impl Responder, AuthError> {
+    let req = req.into_inner();
     let asset = service::update_asset(
         &pool,
         id.into_inner(),
@@ -179,6 +189,17 @@ pub async fn update_asset(
     Ok(HttpResponse::Ok().json(asset))
 }
 
+pub async fn batch_transfer(
+    pool: web::Data<PgPool>,
+    req: ValidatedJson<BatchTransferRequest>,
+) -> Result<impl Responder, AuthError> {
+    let count = service::batch_transfer(&pool, req.into_inner())
+        .await
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(serde_json::json!({ "count": count })))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     use crate::iam::models::PermissionKey;
     use crate::middleware::PermissionGuard;
@@ -190,6 +211,11 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::resource("")
                     .route(web::get().to(list_assets))
                     .wrap(PermissionGuard::new(PermissionKey::AssetsRead)),
+            )
+            .service(
+                web::resource("/batch/transfer")
+                    .route(web::post().to(batch_transfer))
+                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
             )
             .service(
                 web::resource("/{serial}")

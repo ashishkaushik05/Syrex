@@ -72,8 +72,9 @@ pub async fn list_complaints(
     status: Option<ComplaintStatus>,
     limit: Option<i64>,
     offset: Option<i64>,
-) -> Result<Vec<Complaint>, ComplaintError> {
-    Ok(repo::list_complaints(pool, asset_id, outlet_id, status, limit, offset).await?)
+    search: Option<String>,
+) -> Result<(Vec<Complaint>, i64), ComplaintError> {
+    Ok(repo::list_complaints(pool, asset_id, outlet_id, status, limit, offset, search).await?)
 }
 
 /// Purpose: Assign engineer to complaint

@@ -277,6 +277,7 @@ pub enum InventoryMovementType {
     Return,
     Replacement,
     Adjustment,
+    Transfer,
 }
 impl_sqlx_enum_as_text!(InventoryMovementType);
 

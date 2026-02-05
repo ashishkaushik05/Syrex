@@ -2,12 +2,13 @@ use super::models::{CreateOutletRequest, ListOutletsQuery, UpdateOutletRequest};
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::OutletId;
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use actix_web::{HttpResponse, Responder, web};
 use sqlx::PgPool;
 
 pub async fn create_outlet(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateOutletRequest>,
+    req: ValidatedJson<CreateOutletRequest>,
 ) -> Result<impl Responder, AuthError> {
     let outlet = service::create_outlet(&pool, req.into_inner())
         .await
@@ -32,24 +33,38 @@ pub async fn get_outlet(
 
 pub async fn list_outlets(
     pool: web::Data<PgPool>,
-    query: web::Query<ListOutletsQuery>,
+    query: ValidatedQuery<ListOutletsQuery>,
 ) -> Result<impl Responder, AuthError> {
-    let outlets = service::list_outlets(
+    let query = query.into_inner();
+    let limit = query.limit.unwrap_or(20).min(100);
+    let offset = query.offset.unwrap_or(0);
+
+    let (outlets, total) = service::list_outlets(
         &pool,
         query.limit,
         query.offset,
         query.include_deleted.unwrap_or(false),
+        query.search,
     )
     .await
     .map_err(|e| -> AuthError { e.into() })?;
 
-    Ok(HttpResponse::Ok().json(outlets))
+    let response = crate::common::models::PaginatedResponse {
+        data: outlets,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub async fn update_outlet(
     pool: web::Data<PgPool>,
     id: web::Path<OutletId>,
-    req: web::Json<UpdateOutletRequest>,
+    req: ValidatedJson<UpdateOutletRequest>,
 ) -> Result<impl Responder, AuthError> {
     let outlet = service::update_outlet(&pool, id.into_inner(), req.into_inner())
         .await

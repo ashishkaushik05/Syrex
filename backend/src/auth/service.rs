@@ -41,7 +41,7 @@ fn generate_session_token() -> Uuid {
 }
 
 pub async fn register_user(pool: &PgPool, new_user: NewUser) -> Result<User, AuthError> {
-    let password_hash = hash_password(new_user.password.expose_secret())?;
+    let password_hash = hash_password(&new_user.password)?;
     repo::create_user(pool, &new_user.phone, &password_hash).await
 }
 

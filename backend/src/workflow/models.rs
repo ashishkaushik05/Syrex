@@ -52,37 +52,47 @@ pub struct WorkflowInstanceHistory {
     pub created_at: DateTime<Utc>,
 }
 
+use validator::Validate;
+
 // Request structs
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 pub struct CreateDefinitionRequest {
+    #[validate(length(min = 1, max = 100))]
     pub key: String,
+    #[validate(range(min = 1))]
     pub version: i32,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 pub struct AddStateRequest {
+    #[validate(length(min = 1, max = 100))]
     pub key: String,
     pub is_terminal: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 pub struct AddTransitionRequest {
     pub from_state_id: WorkflowStateId,
     pub to_state_id: WorkflowStateId,
+    #[validate(length(min = 1, max = 50))]
     pub action_key: String,
+    #[validate(length(min = 1, max = 50))]
     pub permission_key: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 pub struct CreateInstanceRequest {
     pub workflow_definition_id: WorkflowDefinitionId,
+    #[validate(length(min = 1, max = 100))]
     pub initial_state_key: String,
+    #[validate(length(min = 1, max = 50))]
     pub entity_type: String,
     pub entity_id: Uuid,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 pub struct TransitionInstanceRequest {
+    #[validate(length(min = 1, max = 50))]
     pub action_key: String,
     pub org_id: Option<Uuid>,
 }

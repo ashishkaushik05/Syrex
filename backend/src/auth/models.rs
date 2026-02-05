@@ -1,7 +1,14 @@
 use chrono::{DateTime, Utc};
-use secrecy::Secret;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+use validator::{Validate, ValidationError};
+
+fn validate_phone(phone: &str) -> Result<(), ValidationError> {
+    if !phone.chars().all(|c| c.is_ascii_digit()) {
+        return Err(ValidationError::new("phone_digits_only"));
+    }
+    Ok(())
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct User {
@@ -14,10 +21,13 @@ pub struct User {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct UpdateProfileRequest {
+    #[validate(length(max = 100))]
     pub name: Option<String>,
+    #[validate(email)]
     pub email: Option<String>,
+    #[validate(url)]
     pub avatar_url: Option<String>,
 }
 
@@ -78,29 +88,66 @@ impl Identity {
     }
 }
 
-#[derive(Deserialize)]
+use std::fmt;
+
+#[derive(Deserialize, Validate)]
 pub struct NewUser {
+    #[validate(length(min = 10, max = 15), custom(function = "validate_phone"))]
     pub phone: String,
-    pub password: Secret<String>,
+    #[validate(length(min = 8, message = "Password must be at least 8 characters"))]
+    pub password: String,
 }
 
-#[derive(Deserialize)]
+impl fmt::Debug for NewUser {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("NewUser")
+            .field("phone", &self.phone)
+            .field("password", &"[REDACTED]")
+            .finish()
+    }
+}
+
+#[derive(Deserialize, Validate)]
 pub struct LoginRequest {
+    #[validate(length(min = 10, max = 15), custom(function = "validate_phone"))]
     pub phone: String,
-    pub password: Secret<String>,
+    // Password validation is optional on login (we just check match),
+    // but useful to fail fast on obvious bad input.
+    pub password: String,
 }
 
-#[derive(Debug, Deserialize)]
+impl fmt::Debug for LoginRequest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LoginRequest")
+            .field("phone", &self.phone)
+            .field("password", &"[REDACTED]")
+            .finish()
+    }
+}
+
+// Custom validator for Secret on LoginRequest needs specific impl or reuse?
+// derive(Validate) on Secret field works if we use `custom`.
+// For `length` on Secret, validator might fail because Secret doesn't verify Deref to valid type for length?
+// Wait, `Secret` does not implement `check_len`.
+// So `#[validate(length)]` on `Secret` WILL FAILURE TO COMPILE.
+// I must use `custom` only for Secret.
+
+#[derive(Debug, Deserialize, Validate)]
 pub struct ListUsersQuery {
     pub search: Option<String>,
+    #[validate(range(min = 1, max = 100))]
     pub limit: Option<i64>,
+    #[validate(range(min = 0))]
     pub offset: Option<i64>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct UpdateUserRequest {
+    #[validate(length(max = 100))]
     pub name: Option<String>,
+    #[validate(email)]
     pub email: Option<String>,
+    #[validate(url)]
     pub avatar_url: Option<String>,
     pub status: Option<String>,
 }

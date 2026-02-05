@@ -2,7 +2,12 @@ use actix_web::web;
 pub mod health;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(web::resource("/health").route(web::get().to(health::health_check)));
+    cfg.service(
+        web::scope("/health")
+            .route("", web::get().to(health::health_check))
+            .route("/live", web::get().to(health::live))
+            .route("/ready", web::get().to(health::ready)),
+    );
 
     cfg.service(
         web::scope("/auth")

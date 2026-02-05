@@ -3,6 +3,7 @@ use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::OrganizationId;
 use crate::common::models::{PaginatedResponse, PaginationParams}; // Added imports
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use actix_web::{HttpResponse, Responder, web};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -13,7 +14,7 @@ use uuid::Uuid;
 /// Errors: 400 Bad Request, 500 Internal Server Error
 pub async fn create_org(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateOrgRequest>,
+    req: ValidatedJson<CreateOrgRequest>,
 ) -> Result<impl Responder, AuthError> {
     let org = service::create_org(&pool, req.into_inner())
         .await
@@ -44,11 +45,18 @@ pub async fn get_org(
 /// Inputs: pool, query parameters
 /// Output: HTTP 200 with list of organizations
 /// Errors: 500 Internal Server Error
+/// Purpose: List organizations with optional filters
+/// Inputs: pool, query parameters
+/// Output: HTTP 200 with list of organizations
+/// Errors: 500 Internal Server Error
 pub async fn list_orgs(
     pool: web::Data<PgPool>,
-    query: web::Query<PaginationParams>,
-    filters: web::Query<ListOrgsFilters>,
+    query: ValidatedQuery<PaginationParams>,
+    filters: ValidatedQuery<ListOrgsFilters>,
 ) -> Result<HttpResponse, AuthError> {
+    let query = query.into_inner();
+    let filters = filters.into_inner();
+
     let limit = query.get_limit();
     let offset = query.get_offset();
 
@@ -82,7 +90,7 @@ pub async fn list_orgs(
 pub async fn update_org(
     pool: web::Data<PgPool>,
     id: web::Path<OrganizationId>,
-    req: web::Json<UpdateOrgRequest>,
+    req: ValidatedJson<UpdateOrgRequest>,
 ) -> Result<impl Responder, AuthError> {
     let org = service::update_org(&pool, id.into_inner(), req.into_inner())
         .await

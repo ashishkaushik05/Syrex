@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT \n                TO_CHAR(created_at, 'YYYY-MM') as \"period!\",\n                COUNT(*)::bigint as \"count!\"\n            FROM inventory_ledger\n            WHERE movement_type = 'outward'\n            GROUP BY 1\n            ORDER BY 1 DESC\n            LIMIT 12\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "b0a3fe9ba55f685913060c52c19ba7b26d609a83f37cefbfb623d9a7e8594f4d"
+}

@@ -5,6 +5,7 @@ use crate::attachment::{
 };
 use crate::auth::models::Identity;
 use crate::business::metadata::{AttachmentEntityType, AttachmentId};
+use crate::common::validation::ValidatedJson;
 use crate::storage::MinioClient;
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, web};
 use sqlx::PgPool;
@@ -51,7 +52,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 /// Generate presigned upload URL
 async fn presign_upload(
     minio: web::Data<MinioClient>,
-    req: web::Json<PresignUploadRequest>,
+    req: ValidatedJson<PresignUploadRequest>,
 ) -> Result<HttpResponse, AttachmentError> {
     let response = service::create_upload_session(&minio, req.into_inner()).await?;
     Ok(HttpResponse::Ok().json(response))
@@ -61,7 +62,7 @@ async fn presign_upload(
 /// Finalize attachment after upload
 async fn finalize_attachment(
     pool: web::Data<PgPool>,
-    req: web::Json<FinalizeAttachmentRequest>,
+    req: ValidatedJson<FinalizeAttachmentRequest>,
     http_req: HttpRequest,
 ) -> Result<HttpResponse, AttachmentError> {
     let identity = http_req

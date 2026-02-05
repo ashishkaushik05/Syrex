@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                (SELECT COUNT(*)::bigint FROM assets) as total_assets,\n                (SELECT COUNT(*)::bigint FROM outlets) as total_outlets,\n                (SELECT COUNT(*)::bigint FROM complaints WHERE status = 'open') as open_complaints,\n                (SELECT COUNT(*)::bigint FROM warranties) as pending_warranties\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total_assets",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "total_outlets",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "open_complaints",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "pending_warranties",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a2d8e34614f42d77e77ad6c318b1062d82b166de780eee89bc6cc45a44467512"
+}

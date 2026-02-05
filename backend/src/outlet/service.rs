@@ -30,8 +30,9 @@ pub async fn list_outlets(
     limit: Option<i64>,
     offset: Option<i64>,
     include_deleted: bool,
-) -> Result<Vec<Outlet>, OutletError> {
-    Ok(repo::list_outlets(pool, limit, offset, include_deleted).await?)
+    search: Option<String>,
+) -> Result<(Vec<Outlet>, i64), OutletError> {
+    Ok(repo::list_outlets(pool, limit, offset, include_deleted, search).await?)
 }
 
 pub async fn restore_outlet(pool: &PgPool, id: OutletId) -> Result<(), OutletError> {

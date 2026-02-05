@@ -121,178 +121,86 @@ pub async fn list_complaints(
     status: Option<ComplaintStatus>,
     limit: Option<i64>,
     offset: Option<i64>,
-) -> Result<Vec<Complaint>, sqlx::Error> {
+    search: Option<String>,
+) -> Result<(Vec<Complaint>, i64), sqlx::Error> {
     let limit = limit.unwrap_or(100).min(1000);
     let offset = offset.unwrap_or(0);
 
-    // Build query dynamically based on filters
-    if let Some(asset_id) = asset_id {
-        if let Some(status) = status {
-            sqlx::query_as!(
-                Complaint,
-                r#"
-                SELECT
-                    id as "id: ComplaintId",
-                    asset_id as "asset_id: AssetId",
-                    outlet_id as "outlet_id: OutletId",
-                    customer_name,
-                    customer_phone,
-                    alternate_phone,
-                    address,
-                    city,
-                    state,
-                    pincode,
-                    description,
-                    request_type as "request_type: ComplaintRequestType",
-                    assigned_asi,
-                    assigned_engineer,
-                    status as "status: ComplaintStatus",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!"
-                FROM complaints
-                WHERE asset_id = $1 AND status = $2
-                ORDER BY created_at DESC
-                LIMIT $3 OFFSET $4
-                "#,
-                asset_id.0,
-                status.to_string(),
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        } else {
-            sqlx::query_as!(
-                Complaint,
-                r#"
-                SELECT
-                    id as "id: ComplaintId",
-                    asset_id as "asset_id: AssetId",
-                    outlet_id as "outlet_id: OutletId",
-                    customer_name,
-                    customer_phone,
-                    alternate_phone,
-                    address,
-                    city,
-                    state,
-                    pincode,
-                    description,
-                    request_type as "request_type: ComplaintRequestType",
-                    assigned_asi,
-                    assigned_engineer,
-                    status as "status: ComplaintStatus",
-                    created_at as "created_at!",
-                    updated_at as "updated_at!"
-                FROM complaints
-                WHERE asset_id = $1
-                ORDER BY created_at DESC
-                LIMIT $2 OFFSET $3
-                "#,
-                asset_id.0,
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await
-        }
-    } else if let Some(outlet_id) = outlet_id {
-        sqlx::query_as!(
-            Complaint,
-            r#"
-            SELECT
-                id as "id: ComplaintId",
-                asset_id as "asset_id: AssetId",
-                outlet_id as "outlet_id: OutletId",
-                customer_name,
-                customer_phone,
-                alternate_phone,
-                address,
-                city,
-                state,
-                pincode,
-                description,
-                request_type as "request_type: ComplaintRequestType",
-                assigned_asi,
-                assigned_engineer,
-                status as "status: ComplaintStatus",
-                created_at as "created_at!",
-                updated_at as "updated_at!"
-            FROM complaints
-            WHERE outlet_id = $1
-            ORDER BY created_at DESC
-            LIMIT $2 OFFSET $3
-            "#,
-            outlet_id.0,
-            limit,
-            offset
-        )
-        .fetch_all(pool)
-        .await
-    } else if let Some(status) = status {
-        sqlx::query_as!(
-            Complaint,
-            r#"
-            SELECT
-                id as "id: ComplaintId",
-                asset_id as "asset_id: AssetId",
-                outlet_id as "outlet_id: OutletId",
-                customer_name,
-                customer_phone,
-                alternate_phone,
-                address,
-                city,
-                state,
-                pincode,
-                description,
-                request_type as "request_type: ComplaintRequestType",
-                assigned_asi,
-                assigned_engineer,
-                status as "status: ComplaintStatus",
-                created_at as "created_at!",
-                updated_at as "updated_at!"
-            FROM complaints
-            WHERE status = $1
-            ORDER BY created_at DESC
-            LIMIT $2 OFFSET $3
-            "#,
-            status.to_string(),
-            limit,
-            offset
-        )
-        .fetch_all(pool)
-        .await
-    } else {
-        sqlx::query_as!(
-            Complaint,
-            r#"
-            SELECT
-                id as "id: ComplaintId",
-                asset_id as "asset_id: AssetId",
-                outlet_id as "outlet_id: OutletId",
-                customer_name,
-                customer_phone,
-                alternate_phone,
-                address,
-                city,
-                state,
-                pincode,
-                description,
-                request_type as "request_type: ComplaintRequestType",
-                assigned_asi,
-                assigned_engineer,
-                status as "status: ComplaintStatus",
-                created_at as "created_at!",
-                updated_at as "updated_at!"
-            FROM complaints
-            ORDER BY created_at DESC
-            LIMIT $1 OFFSET $2
-            "#,
-            limit,
-            offset
-        )
-        .fetch_all(pool)
-        .await
+    // 1. Get total count
+    // Note: This is a simplified dynamic query building for Count.
+    // Since we are using query_as! macros below which strictly type checks arguments, verifying the count query logic matches is crucial.
+    // However, for simplicity and correctness with sqlx macros, I'll use QueryBuilder for the dynamic part if I can, or separate logic.
+    // Given the branching logic below, I'll calculate total separately for each branch or unify them using QueryBuilder.
+    // Unifying with QueryBuilder is cleaner but requires rewriting the macro based queries.
+    // Let's use QueryBuilder for consistency with other modules.
+
+    use sqlx::QueryBuilder;
+
+    let mut qb_count = QueryBuilder::new("SELECT COUNT(*) FROM complaints WHERE 1=1");
+    let mut qb_list = QueryBuilder::new(
+        r#"
+        SELECT
+            id, asset_id, outlet_id, customer_name, customer_phone, alternate_phone,
+            address, city, state, pincode, description, request_type,
+            assigned_asi, assigned_engineer, status, created_at, updated_at
+        FROM complaints
+        WHERE 1=1
+        "#,
+    );
+
+    if let Some(aid) = asset_id {
+        qb_count.push(" AND asset_id = ");
+        qb_count.push_bind(aid.0);
+        qb_list.push(" AND asset_id = ");
+        qb_list.push_bind(aid.0);
     }
+
+    if let Some(oid) = outlet_id {
+        qb_count.push(" AND outlet_id = ");
+        qb_count.push_bind(oid.0);
+        qb_list.push(" AND outlet_id = ");
+        qb_list.push_bind(oid.0);
+    }
+
+    if let Some(sts) = status {
+        qb_count.push(" AND status = ");
+        qb_count.push_bind(sts.to_string());
+        qb_list.push(" AND status = ");
+        qb_list.push_bind(sts.to_string());
+    }
+
+    if let Some(s) = search {
+        let pattern = format!("%{}%", s);
+        qb_count.push(" AND (customer_name ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(" OR customer_phone ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(" OR description ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(")");
+
+        qb_list.push(" AND (customer_name ILIKE ");
+        qb_list.push_bind(pattern.clone());
+        qb_list.push(" OR customer_phone ILIKE ");
+        qb_list.push_bind(pattern.clone());
+        qb_list.push(" OR description ILIKE ");
+        qb_list.push_bind(pattern.clone());
+        qb_list.push(")");
+    }
+
+    let total: i64 = qb_count.build_query_scalar().fetch_one(pool).await?;
+
+    qb_list.push(" ORDER BY created_at DESC LIMIT ");
+    qb_list.push_bind(limit);
+    qb_list.push(" OFFSET ");
+    qb_list.push_bind(offset);
+
+    let complaints = qb_list
+        .build_query_as::<Complaint>()
+        .fetch_all(pool)
+        .await?;
+
+    Ok((complaints, total))
 }
 
 /// Purpose: Assign engineer to complaint

@@ -18,7 +18,7 @@ pub async fn create_outlet(
             sales_person_name, sales_person_number,
             account_holder_name, bank_name, bank_branch_name,
             bank_account_number, ifsc_code, account_type,
-            parent_id
+            parent_id, org_id
         )
         VALUES (
             $1, $2, $3, $4, $5,
@@ -28,7 +28,7 @@ pub async fn create_outlet(
             $14, $15,
             $16, $17, $18,
             $19, $20, $21,
-            $22
+            $22, $23
         )
         RETURNING
             id as "id: OutletId",
@@ -53,6 +53,7 @@ pub async fn create_outlet(
             ifsc_code,
             account_type,
             parent_id as "parent_id: OutletId",
+            org_id as "org_id: crate::business::metadata::OrganizationId",
             created_at as "created_at!",
             updated_at as "updated_at!",
             deleted_at
@@ -78,7 +79,8 @@ pub async fn create_outlet(
         req.bank_account_number,
         req.ifsc_code,
         req.account_type,
-        req.parent_id.map(|id| id.0)
+        req.parent_id.map(|id| id.0),
+        req.org_id.map(|id| id.0)
     )
     .fetch_one(pool)
     .await
@@ -111,6 +113,7 @@ pub async fn get_outlet(pool: &PgPool, id: OutletId) -> Result<Option<Outlet>, s
             ifsc_code,
             account_type,
             parent_id as "parent_id: OutletId",
+            org_id as "org_id: crate::business::metadata::OrganizationId",
             created_at as "created_at!",
             updated_at as "updated_at!",
             deleted_at
@@ -128,90 +131,63 @@ pub async fn list_outlets(
     limit: Option<i64>,
     offset: Option<i64>,
     include_deleted: bool,
-) -> Result<Vec<Outlet>, sqlx::Error> {
-    let limit = limit.unwrap_or(100).min(1000); // Default 100, max 1000
+    search: Option<String>,
+) -> Result<(Vec<Outlet>, i64), sqlx::Error> {
+    let limit = limit.unwrap_or(20).min(100);
     let offset = offset.unwrap_or(0);
 
-    if include_deleted {
-        sqlx::query_as!(
-            Outlet,
-            r#"
-            SELECT
-                id as "id: OutletId",
-                name,
-                outlet_type as "outlet_type: OutletType",
-                phone,
-                email,
-                address,
-                city,
-                state,
-                pincode,
-                pan_number,
-                gst_number,
-                aadhar_number,
-                brand_name,
-                sales_person_name,
-                sales_person_number,
-                account_holder_name,
-                bank_name,
-                bank_branch_name,
-                bank_account_number,
-                ifsc_code,
-                account_type,
-                parent_id as "parent_id: OutletId",
-                created_at as "created_at!",
-                updated_at as "updated_at!",
-                deleted_at
-            FROM outlets
-            ORDER BY created_at DESC
-            LIMIT $1 OFFSET $2
-            "#,
-            limit,
-            offset
-        )
-        .fetch_all(pool)
-        .await
-    } else {
-        sqlx::query_as!(
-            Outlet,
-            r#"
-            SELECT
-                id as "id: OutletId",
-                name,
-                outlet_type as "outlet_type: OutletType",
-                phone,
-                email,
-                address,
-                city,
-                state,
-                pincode,
-                pan_number,
-                gst_number,
-                aadhar_number,
-                brand_name,
-                sales_person_name,
-                sales_person_number,
-                account_holder_name,
-                bank_name,
-                bank_branch_name,
-                bank_account_number,
-                ifsc_code,
-                account_type,
-                parent_id as "parent_id: OutletId",
-                created_at as "created_at!",
-                updated_at as "updated_at!",
-                deleted_at
-            FROM outlets
-            WHERE deleted_at IS NULL
-            ORDER BY created_at DESC
-            LIMIT $1 OFFSET $2
-            "#,
-            limit,
-            offset
-        )
-        .fetch_all(pool)
-        .await
+    let mut qb_count = sqlx::QueryBuilder::new("SELECT COUNT(*) FROM outlets WHERE 1=1");
+    let mut qb_list = sqlx::QueryBuilder::new(
+        r#"
+        SELECT
+            id, name, outlet_type, phone, email, address, city, state, pincode,
+            pan_number, gst_number, aadhar_number, brand_name,
+            sales_person_name, sales_person_number, account_holder_name,
+            bank_name, bank_branch_name, bank_account_number, ifsc_code,
+            account_type, parent_id, org_id, created_at, updated_at, deleted_at
+        FROM outlets
+        WHERE 1=1
+        "#,
+    );
+
+    if !include_deleted {
+        qb_count.push(" AND deleted_at IS NULL");
+        qb_list.push(" AND deleted_at IS NULL");
     }
+
+    if let Some(s) = search {
+        let pattern = format!("%{}%", s);
+        qb_count.push(" AND (name ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(" OR city ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(" OR state ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(" OR phone ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(")");
+
+        qb_list.push(" AND (name ILIKE ");
+        qb_list.push_bind(pattern.clone());
+        qb_list.push(" OR city ILIKE ");
+        qb_list.push_bind(pattern.clone());
+        qb_list.push(" OR state ILIKE ");
+        qb_list.push_bind(pattern.clone());
+        qb_list.push(" OR phone ILIKE ");
+        qb_list.push_bind(pattern.clone());
+        qb_list.push(")");
+    }
+
+    let total: i64 = qb_count.build_query_scalar().fetch_one(pool).await?;
+
+    qb_list.push(" ORDER BY created_at DESC LIMIT ");
+    qb_list.push_bind(limit);
+    qb_list.push(" OFFSET ");
+    qb_list.push_bind(offset);
+
+    let outlets = qb_list.build_query_as::<Outlet>().fetch_all(pool).await?;
+
+    Ok((outlets, total))
 }
 
 pub async fn update_outlet(
@@ -245,7 +221,8 @@ pub async fn update_outlet(
             bank_branch_name = COALESCE($18, bank_branch_name),
             bank_account_number = COALESCE($19, bank_account_number),
             ifsc_code = COALESCE($20, ifsc_code),
-            account_type = COALESCE($21, account_type)
+            account_type = COALESCE($21, account_type),
+            org_id = COALESCE($22, org_id)
         WHERE id = $1
         RETURNING
             id as "id: OutletId",
@@ -270,6 +247,7 @@ pub async fn update_outlet(
             ifsc_code,
             account_type,
             parent_id as "parent_id: OutletId",
+            org_id as "org_id: crate::business::metadata::OrganizationId",
             created_at as "created_at!",
             updated_at as "updated_at!",
             deleted_at
@@ -294,7 +272,8 @@ pub async fn update_outlet(
         req.bank_branch_name,
         req.bank_account_number,
         req.ifsc_code,
-        req.account_type
+        req.account_type,
+        req.org_id.map(|id| id.0)
     )
     .fetch_one(pool)
     .await

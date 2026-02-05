@@ -3,15 +3,15 @@ use super::models::{
 };
 use super::service;
 use crate::auth::errors::AuthError;
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use actix_web::cookie::time::Duration;
 use actix_web::cookie::{Cookie, SameSite};
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, Responder, error, web};
-use secrecy::ExposeSecret;
 use sqlx::PgPool;
 
 pub async fn register(
     pool: web::Data<PgPool>,
-    new_user: web::Json<NewUser>,
+    new_user: ValidatedJson<NewUser>,
 ) -> Result<HttpResponse, AuthError> {
     service::register_user(&pool, new_user.into_inner()).await?;
     Ok(HttpResponse::Created().finish())
@@ -19,9 +19,10 @@ pub async fn register(
 
 pub async fn login(
     pool: web::Data<PgPool>,
-    creds: web::Json<LoginRequest>,
+    creds: ValidatedJson<LoginRequest>,
 ) -> Result<HttpResponse, actix_web::error::Error> {
-    let session = service::login(&pool, &creds.phone, creds.password.expose_secret())
+    let creds = creds.into_inner();
+    let session = service::login(&pool, &creds.phone, &creds.password)
         .await
         .map_err(|e| match e {
             AuthError::InvalidCredentials => error::ErrorUnauthorized(e),
@@ -73,7 +74,7 @@ pub async fn get_me(
 pub async fn update_me(
     pool: web::Data<PgPool>,
     req: HttpRequest,
-    body: web::Json<UpdateProfileRequest>,
+    body: ValidatedJson<UpdateProfileRequest>,
 ) -> Result<impl Responder, AuthError> {
     let identity = req
         .extensions()
@@ -88,8 +89,9 @@ pub async fn update_me(
 /// List all users with search and pagination
 pub async fn list_users(
     pool: web::Data<PgPool>,
-    query: web::Query<ListUsersQuery>,
+    query: ValidatedQuery<ListUsersQuery>,
 ) -> Result<impl Responder, AuthError> {
+    let query = query.into_inner();
     let (users, total) =
         service::list_users(&pool, query.search.clone(), query.limit, query.offset).await?;
 
@@ -121,8 +123,9 @@ pub async fn get_user_by_id(
 pub async fn update_user_admin(
     pool: web::Data<PgPool>,
     id: web::Path<uuid::Uuid>,
-    body: web::Json<UpdateUserRequest>,
+    body: ValidatedJson<UpdateUserRequest>,
 ) -> Result<impl Responder, AuthError> {
+    let body = body.into_inner();
     let user = service::update_user_admin(
         &pool,
         id.into_inner(),

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                (SELECT COUNT(*)::bigint FROM assets a INNER JOIN outlets o ON a.current_outlet_id = o.id WHERE o.org_id = $1) as total_assets,\n                (SELECT COUNT(*)::bigint FROM outlets WHERE org_id = $1) as total_outlets,\n                (SELECT COUNT(*)::bigint FROM complaints c INNER JOIN outlets o ON c.outlet_id = o.id WHERE o.org_id = $1 AND c.status = 'open') as open_complaints,\n                (SELECT COUNT(*)::bigint FROM warranties w INNER JOIN outlets o ON w.outlet_id = o.id WHERE o.org_id = $1) as pending_warranties\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total_assets",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "total_outlets",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "open_complaints",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "pending_warranties",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "9c20f2f831d430c706e39176ee85b6152ed0fe264d3aa2dc7b71f43191b4fd0d"
+}

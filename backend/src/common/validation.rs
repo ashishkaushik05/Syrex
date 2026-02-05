@@ -1,6 +1,107 @@
-use actix_web::{Error, error::ErrorBadRequest};
+use crate::common::http_error::{AppError, FieldError};
+use actix_web::{Error, FromRequest, HttpRequest, dev::Payload, error::ErrorBadRequest, web};
+use futures_util::future::{FutureExt, LocalBoxFuture};
 use uuid::Uuid;
+use validator::Validate;
 
+/// Wrapper for validating JSON payloads
+pub struct ValidatedJson<T>(pub T);
+
+impl<T> FromRequest for ValidatedJson<T>
+where
+    T: serde::de::DeserializeOwned + Validate + 'static,
+{
+    type Error = Error;
+    type Future = LocalBoxFuture<'static, Result<Self, Self::Error>>;
+
+    fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future {
+        let req = req.clone();
+        let mut payload = payload.take();
+
+        async move {
+            let json = web::Json::<T>::from_request(&req, &mut payload).await?;
+            if let Err(e) = json.validate() {
+                let fields = e
+                    .field_errors()
+                    .iter()
+                    .map(|(field, errs)| {
+                        FieldError {
+                            field: field.to_string(),
+                            // Use the message from the first error, or default to code
+                            message: errs
+                                .first()
+                                .map(|e| {
+                                    e.message
+                                        .as_ref()
+                                        .map(|c| c.to_string())
+                                        .unwrap_or_else(|| e.code.to_string())
+                                })
+                                .unwrap_or_else(|| "Invalid value".to_string()),
+                        }
+                    })
+                    .collect();
+                return Err(AppError::StructuredValidation(fields).into());
+            }
+            Ok(ValidatedJson(json.into_inner()))
+        }
+        .boxed_local()
+    }
+}
+
+impl<T> ValidatedJson<T> {
+    pub fn into_inner(self) -> T {
+        self.0
+    }
+}
+
+/// Wrapper for validating Query parameters
+pub struct ValidatedQuery<T>(pub T);
+
+impl<T> FromRequest for ValidatedQuery<T>
+where
+    T: serde::de::DeserializeOwned + Validate + 'static,
+{
+    type Error = Error;
+    type Future = LocalBoxFuture<'static, Result<Self, Self::Error>>;
+
+    fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future {
+        let req = req.clone();
+        let mut payload = payload.take();
+
+        async move {
+            let query = web::Query::<T>::from_request(&req, &mut payload).await?;
+            if let Err(e) = query.validate() {
+                let fields = e
+                    .field_errors()
+                    .iter()
+                    .map(|(field, errs)| FieldError {
+                        field: field.to_string(),
+                        message: errs
+                            .first()
+                            .map(|e| {
+                                e.message
+                                    .as_ref()
+                                    .map(|c| c.to_string())
+                                    .unwrap_or_else(|| e.code.to_string())
+                            })
+                            .unwrap_or_else(|| "Invalid value".to_string()),
+                    })
+                    .collect();
+                return Err(AppError::StructuredValidation(fields).into());
+            }
+            Ok(ValidatedQuery(query.into_inner()))
+        }
+        .boxed_local()
+    }
+}
+
+impl<T> ValidatedQuery<T> {
+    pub fn into_inner(self) -> T {
+        self.0
+    }
+}
+
+// ... helper functions ...
 /// Validate string length is within bounds
 pub fn validate_string_len(s: &str, min: usize, max: usize, field: &str) -> Result<(), Error> {
     let len = s.len();
@@ -54,6 +155,14 @@ pub fn validate_uuid(s: &str, field: &str) -> Result<Uuid, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde::Deserialize;
+    use validator::Validate;
+
+    #[derive(Debug, Deserialize, Validate)]
+    struct TestRequest {
+        #[validate(length(min = 3))]
+        name: String,
+    }
 
     #[test]
     fn test_validate_string_len() {

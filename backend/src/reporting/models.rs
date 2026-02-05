@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+use validator::Validate;
 
 /// Inventory stock by outlet and product
 #[derive(Debug, Serialize, Deserialize)]
@@ -49,32 +50,67 @@ pub struct AssetFailureRate {
     pub failure_rate: f64,
 }
 
-/// Pagination parameters
-#[derive(Debug, Deserialize)]
-pub struct PaginationParams {
-    #[serde(default = "default_limit")]
-    pub limit: i64,
-    #[serde(default)]
-    pub offset: i64,
+/// Inventory report query
+#[derive(Debug, Deserialize, Validate)]
+pub struct InventoryStockQuery {
+    pub org_id: Option<crate::business::metadata::OrganizationId>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
 }
 
-fn default_limit() -> i64 {
-    50
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TrendData {
+    pub period: String,
+    pub count: i64,
 }
 
-/// Complaint filter parameters
-#[derive(Debug, Deserialize)]
-pub struct ComplaintFilters {
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TopEntity {
+    pub id: Uuid,
+    pub name: String,
+    pub count: i64,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct AnalyticsQuery {
+    pub org_id: Option<crate::business::metadata::OrganizationId>,
+    pub period: Option<String>, // e.g., "month", "year" - logic controlled in repo
+    pub limit: Option<i64>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct AssetExportRow {
+    pub id: Uuid,
+    pub serial_number: String,
+    pub product_name: String,
+    pub status: String,
+    pub outlet_name: Option<String>,
+    pub condition: String,
+    pub manufactured_at: chrono::DateTime<chrono::Utc>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Generic report query with optional org_id filter
+#[derive(Debug, Deserialize, Validate)]
+pub struct ReportQuery {
+    pub org_id: Option<crate::business::metadata::OrganizationId>,
+}
+
+/// Complaint list query with pagination and filters
+#[derive(Debug, Deserialize, Validate)]
+pub struct ComplaintListQuery {
+    pub org_id: Option<crate::business::metadata::OrganizationId>,
     pub status: Option<String>,
-    #[serde(flatten)]
-    pub pagination: PaginationParams,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
 }
 
-/// Complaint filter parameters with organization context
-#[derive(Debug, Deserialize)]
-pub struct ComplaintFiltersWithOrg {
-    pub org_id: crate::business::metadata::OrganizationId,
-    pub status: Option<String>,
-    pub page: Option<i64>,
-    pub page_size: Option<i64>,
+/// Consolidated dashboard statistics
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DashboardStats {
+    pub total_assets: i64,
+    pub total_outlets: i64,
+    pub open_complaints: i64,
+    pub pending_warranties: i64,
+    pub low_stock_items: i64,
 }

@@ -76,7 +76,7 @@ where
                 Ok(result) => result,
                 Err(_) => {
                     // Timeout occurred
-                    let response = HttpResponse::GatewayTimeout().json(serde_json::json!({
+                    let _response = HttpResponse::GatewayTimeout().json(serde_json::json!({
                         "error": {
                             "code": "timeout",
                             "message": "Request timeout"

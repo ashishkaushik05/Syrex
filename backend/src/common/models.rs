@@ -1,8 +1,11 @@
 use serde::{Deserialize, Serialize};
+use validator::Validate;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct PaginationParams {
+    #[validate(range(min = 1, max = 100))]
     pub limit: Option<i64>,
+    #[validate(range(min = 0))]
     pub offset: Option<i64>,
 }
 

@@ -3,6 +3,7 @@ use super::models::*;
 use super::service;
 use crate::auth::models::Identity;
 use crate::business::metadata::{UserId, WorkflowDefinitionId, WorkflowInstanceId};
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, ResponseError, web};
 use sqlx::PgPool;
 
@@ -22,7 +23,7 @@ impl ResponseError for WorkflowError {
 
 pub async fn create_definition(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateDefinitionRequest>,
+    req: ValidatedJson<CreateDefinitionRequest>,
 ) -> Result<HttpResponse, WorkflowError> {
     let def = service::create_definition(&pool, req.into_inner()).await?;
     Ok(HttpResponse::Created().json(def))
@@ -31,7 +32,7 @@ pub async fn create_definition(
 pub async fn add_state(
     pool: web::Data<PgPool>,
     id: web::Path<WorkflowDefinitionId>,
-    req: web::Json<AddStateRequest>,
+    req: ValidatedJson<AddStateRequest>,
 ) -> Result<HttpResponse, WorkflowError> {
     let state = service::add_state(&pool, id.into_inner(), req.into_inner()).await?;
     Ok(HttpResponse::Created().json(state))
@@ -40,7 +41,7 @@ pub async fn add_state(
 pub async fn add_transition(
     pool: web::Data<PgPool>,
     id: web::Path<WorkflowDefinitionId>,
-    req: web::Json<AddTransitionRequest>,
+    req: ValidatedJson<AddTransitionRequest>,
 ) -> Result<HttpResponse, WorkflowError> {
     let t = service::add_transition(&pool, id.into_inner(), req.into_inner()).await?;
     Ok(HttpResponse::Created().json(t))
@@ -48,7 +49,7 @@ pub async fn add_transition(
 
 pub async fn create_instance(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateInstanceRequest>,
+    req: ValidatedJson<CreateInstanceRequest>,
 ) -> Result<HttpResponse, WorkflowError> {
     let inst = service::create_instance(&pool, req.into_inner()).await?;
     Ok(HttpResponse::Created().json(inst))
@@ -57,7 +58,7 @@ pub async fn create_instance(
 pub async fn transition_instance(
     pool: web::Data<PgPool>,
     id: web::Path<WorkflowInstanceId>,
-    req_body: web::Json<TransitionInstanceRequest>,
+    req_body: ValidatedJson<TransitionInstanceRequest>,
     req: HttpRequest,
 ) -> Result<HttpResponse, WorkflowError> {
     let identity = req.extensions().get::<Identity>().cloned();
@@ -68,8 +69,9 @@ pub async fn transition_instance(
 
 pub async fn list_definitions(
     pool: web::Data<PgPool>,
-    query: web::Query<crate::common::models::PaginationParams>,
+    query: ValidatedQuery<crate::common::models::PaginationParams>,
 ) -> Result<HttpResponse, WorkflowError> {
+    let query = query.into_inner();
     let limit = query.get_limit();
     let offset = query.get_offset();
 
@@ -124,8 +126,9 @@ pub async fn list_transitions(
 
 pub async fn list_instances(
     pool: web::Data<PgPool>,
-    query: web::Query<crate::common::models::PaginationParams>,
+    query: ValidatedQuery<crate::common::models::PaginationParams>,
 ) -> Result<HttpResponse, WorkflowError> {
+    let query = query.into_inner();
     let limit = query.get_limit();
     let offset = query.get_offset();
 
@@ -157,8 +160,9 @@ pub async fn get_instance(
 pub async fn list_history(
     pool: web::Data<PgPool>,
     id: web::Path<WorkflowInstanceId>,
-    query: web::Query<crate::common::models::PaginationParams>,
+    query: ValidatedQuery<crate::common::models::PaginationParams>,
 ) -> Result<HttpResponse, WorkflowError> {
+    let query = query.into_inner();
     let limit = query.get_limit();
     let offset = query.get_offset();
 

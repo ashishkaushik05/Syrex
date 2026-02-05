@@ -71,3 +71,22 @@ impl ResponseError for AuthError {
         }
     }
 }
+
+use crate::common::http_error::AppError;
+impl From<AuthError> for AppError {
+    fn from(error: AuthError) -> Self {
+        match error {
+            AuthError::InvalidCredentials => {
+                AppError::Unauthorized("Invalid credentials".to_string())
+            }
+            AuthError::UserAlreadyExists => AppError::Conflict("User already exists".to_string()),
+            AuthError::DatabaseError(e) => AppError::InternalError(e.to_string()),
+            AuthError::HashError(e) => AppError::InternalError(e),
+            AuthError::InvalidSession => AppError::Unauthorized("Invalid session".to_string()),
+            AuthError::Unauthorized => AppError::Unauthorized("Unauthorized".to_string()),
+            AuthError::InvalidInput(msg) => AppError::ValidationError(msg),
+            AuthError::NotFound => AppError::NotFound("Not found".to_string()),
+            AuthError::Forbidden => AppError::Forbidden("Forbidden".to_string()),
+        }
+    }
+}

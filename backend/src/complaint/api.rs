@@ -11,7 +11,7 @@ use super::models::{
 pub async fn update_complaint(
     pool: web::Data<PgPool>,
     id: web::Path<ComplaintId>,
-    req: web::Json<UpdateComplaintRequest>,
+    req: ValidatedJson<UpdateComplaintRequest>,
 ) -> Result<impl Responder, AuthError> {
     let complaint = service::update_complaint(&pool, id.into_inner(), req.into_inner())
         .await
@@ -74,6 +74,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::{ComplaintId, UserId};
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, Responder, web};
 use sqlx::PgPool;
 
@@ -83,9 +84,18 @@ use sqlx::PgPool;
 /// Errors: 400 Bad Request, 500 Internal Server Error
 pub async fn create_complaint(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateComplaintRequest>,
+    req: ValidatedJson<CreateComplaintRequest>,
 ) -> Result<impl Responder, AuthError> {
-    let complaint = service::create_complaint(&pool, req.into_inner())
+    let mut req = req.into_inner();
+    // Sanitize text fields
+    use crate::common::sanitize::Sanitize;
+    req.description.sanitize();
+    req.customer_name.sanitize();
+    if let Some(addr) = &mut req.address {
+        addr.sanitize();
+    }
+
+    let complaint = service::create_complaint(&pool, req)
         .await
         .map_err(|e| -> AuthError { e.into() })?;
 
@@ -116,20 +126,34 @@ pub async fn get_complaint(
 /// Errors: 500 Internal Server Error
 pub async fn list_complaints(
     pool: web::Data<PgPool>,
-    query: web::Query<ListComplaintsQuery>,
+    query: ValidatedQuery<ListComplaintsQuery>,
 ) -> Result<impl Responder, AuthError> {
-    let complaints = service::list_complaints(
+    let query = query.into_inner();
+    let limit = query.limit.unwrap_or(20);
+    let offset = query.offset.unwrap_or(0);
+
+    let (complaints, total) = service::list_complaints(
         &pool,
         query.asset_id,
         query.outlet_id,
         query.status,
-        query.limit,
-        query.offset,
+        Some(limit),
+        Some(offset),
+        query.search,
     )
     .await
     .map_err(|e| -> AuthError { e.into() })?;
 
-    Ok(HttpResponse::Ok().json(complaints))
+    let response = crate::common::models::PaginatedResponse {
+        data: complaints,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
 }
 
 /// Purpose: Assign engineer to complaint
@@ -139,7 +163,7 @@ pub async fn list_complaints(
 pub async fn assign_engineer(
     pool: web::Data<PgPool>,
     id: web::Path<ComplaintId>,
-    req: web::Json<AssignEngineerRequest>,
+    req: ValidatedJson<AssignEngineerRequest>,
 ) -> Result<impl Responder, AuthError> {
     let complaint = service::assign_engineer(&pool, id.into_inner(), req.into_inner())
         .await

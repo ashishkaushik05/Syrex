@@ -2,12 +2,13 @@ use super::models::{CreateProductRequest, ListProductsQuery, UpdateProductReques
 use super::service;
 use crate::auth::errors::AuthError;
 use crate::business::metadata::ProductId;
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use actix_web::{HttpResponse, Responder, web};
 use sqlx::PgPool;
 
 pub async fn create_product(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateProductRequest>,
+    req: ValidatedJson<CreateProductRequest>,
 ) -> Result<impl Responder, AuthError> {
     let product = service::create_product(&pool, req.into_inner())
         .await
@@ -32,8 +33,9 @@ pub async fn get_product(
 
 pub async fn list_products(
     pool: web::Data<PgPool>,
-    query: web::Query<ListProductsQuery>,
+    query: ValidatedQuery<ListProductsQuery>,
 ) -> Result<impl Responder, AuthError> {
+    let query = query.into_inner();
     let limit = query.limit.unwrap_or(20).clamp(1, 100);
     let offset = query.offset.unwrap_or(0).max(0);
 
@@ -62,8 +64,9 @@ pub async fn list_products(
 pub async fn update_product(
     pool: web::Data<PgPool>,
     id: web::Path<ProductId>,
-    req: web::Json<UpdateProductRequest>,
+    req: ValidatedJson<UpdateProductRequest>,
 ) -> Result<impl Responder, AuthError> {
+    let req = req.into_inner();
     let product = service::update_product(
         &pool,
         id.into_inner(),

@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT \n                    c.id as \"id!\",\n                    c.status as \"status!\",\n                    c.created_at as \"created_at!\",\n                    c.outlet_id as \"outlet_id: _\",\n                    c.asset_id as \"asset_id: _\"\n                FROM complaints c\n                INNER JOIN outlets o ON c.outlet_id = o.id\n                WHERE o.org_id = $1\n                ORDER BY c.created_at DESC\n                LIMIT $2 OFFSET $3\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 3,
+        "name": "outlet_id: _",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "asset_id: _",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "74ded4d6b9c7ba33582350e209e6e5a02b561cd1ca61699972fd38fdb35f99cd"
+}

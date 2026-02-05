@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT \n                TO_CHAR(created_at, 'YYYY-MM') as \"period!\",\n                COUNT(*)::bigint as \"count!\"\n            FROM complaints\n            GROUP BY 1\n            ORDER BY 1 DESC\n            LIMIT 12\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "9f7c7144bb97bdf33ce8225686d5142144e0c40c5d9b01407117872fe74273ac"
+}

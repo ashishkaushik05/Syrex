@@ -72,7 +72,33 @@ pub async fn list_warranties(
     offset: i64,
     outlet_id: Option<crate::business::metadata::OutletId>,
     asset_id: Option<crate::business::metadata::AssetId>,
-) -> Result<Vec<Warranty>, sqlx::Error> {
+    search: Option<String>,
+) -> Result<(Vec<Warranty>, i64), sqlx::Error> {
+    // 1. Get total count
+    let mut qb_count = QueryBuilder::new("SELECT COUNT(*) FROM warranties WHERE 1=1");
+
+    if let Some(oid) = outlet_id {
+        qb_count.push(" AND outlet_id = ");
+        qb_count.push_bind(oid.0);
+    }
+
+    if let Some(aid) = asset_id {
+        qb_count.push(" AND asset_id = ");
+        qb_count.push_bind(aid.0);
+    }
+
+    if let Some(s) = search.as_ref() {
+        let pattern = format!("%{}%", s);
+        qb_count.push(" AND (customer_name ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(" OR customer_phone ILIKE ");
+        qb_count.push_bind(pattern.clone());
+        qb_count.push(")");
+    }
+
+    let total: i64 = qb_count.build_query_scalar().fetch_one(pool).await?;
+
+    // 2. Get paginated results
     let mut qb = QueryBuilder::new(
         r#"
         SELECT 
@@ -100,10 +126,21 @@ pub async fn list_warranties(
         qb.push_bind(aid.0);
     }
 
+    if let Some(s) = search {
+        let pattern = format!("%{}%", s);
+        qb.push(" AND (customer_name ILIKE ");
+        qb.push_bind(pattern.clone());
+        qb.push(" OR customer_phone ILIKE ");
+        qb.push_bind(pattern.clone());
+        qb.push(")");
+    }
+
     qb.push(" ORDER BY created_at DESC LIMIT ");
     qb.push_bind(limit);
     qb.push(" OFFSET ");
     qb.push_bind(offset);
 
-    qb.build_query_as::<Warranty>().fetch_all(pool).await
+    let warranties = qb.build_query_as::<Warranty>().fetch_all(pool).await?;
+
+    Ok((warranties, total))
 }

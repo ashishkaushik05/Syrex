@@ -227,10 +227,9 @@ where
             manufactured_at,
             created_at,
             updated_at,
-            attachments,
             attachments
         FROM assets
-        WHERE deleted_at IS NULL
+        WHERE 1=1
         "#,
     );
 
@@ -244,7 +243,7 @@ where
     }
     if let Some(s) = status {
         qb.push(" AND status = ");
-        qb_count.push_bind(s.to_string());
+        qb.push_bind(s.to_string());
     }
     if let Some(ref s) = search {
         qb.push(" AND serial_number ILIKE ");
@@ -301,4 +300,101 @@ where
     )
     .fetch_one(executor)
     .await
+}
+
+pub async fn get_assets_by_ids<'e, E>(
+    executor: E,
+    ids: &[AssetId],
+) -> Result<Vec<Asset>, sqlx::Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let uuid_ids: Vec<Uuid> = ids.iter().map(|id| id.0).collect();
+    sqlx::query_as!(
+        Asset,
+        r#"
+        SELECT
+            id as "id: AssetId",
+            product_id as "product_id: ProductId",
+            serial_number,
+            status as "status: AssetStatus",
+            condition as "condition: AssetCondition",
+            current_outlet_id as "current_outlet_id: OutletId",
+            manufactured_at,
+            created_at,
+            updated_at,
+            attachments
+        FROM assets
+        WHERE id = ANY($1)
+        "#,
+        &uuid_ids
+    )
+    .fetch_all(executor)
+    .await
+}
+
+pub async fn batch_update_outlet<'e, E>(
+    executor: E,
+    ids: &[AssetId],
+    to_outlet_id: OutletId,
+) -> Result<u64, sqlx::Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let uuid_ids: Vec<Uuid> = ids.iter().map(|id| id.0).collect();
+    let result = sqlx::query!(
+        "UPDATE assets SET current_outlet_id = $1, updated_at = NOW() WHERE id = ANY($2)",
+        to_outlet_id.0,
+        &uuid_ids
+    )
+    .execute(executor)
+    .await?;
+    Ok(result.rows_affected())
+}
+
+pub async fn batch_create_ledger_entries<'e, E>(
+    executor: E,
+    entries: Vec<(AssetId, Option<OutletId>)>, // (asset_id, from_outlet_id)
+    movement_type: InventoryMovementType,
+    to_outlet_id: Option<OutletId>,
+    note: Option<String>,
+) -> Result<u64, sqlx::Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    // Unzip data for bulk insert
+    let mut ids = Vec::with_capacity(entries.len());
+    let mut asset_ids = Vec::with_capacity(entries.len());
+    let mut from_ids = Vec::with_capacity(entries.len());
+    let mut to_ids = Vec::with_capacity(entries.len());
+    let mut types = Vec::with_capacity(entries.len());
+    let mut notes = Vec::with_capacity(entries.len());
+
+    for (aid, from_oid) in entries {
+        ids.push(Uuid::new_v4());
+        asset_ids.push(aid.0);
+        from_ids.push(from_oid.map(|o| o.0)); // Option<Uuid>
+        to_ids.push(to_outlet_id.map(|o| o.0));
+        types.push(movement_type.to_string());
+        notes.push(note.clone());
+    }
+
+    let result = sqlx::query!(
+        r#"
+        INSERT INTO inventory_ledger (
+            id, asset_id, movement_type, from_outlet_id, to_outlet_id, note
+        )
+        SELECT * FROM UNNEST($1::uuid[], $2::uuid[], $3::text[], $4::uuid[], $5::uuid[], $6::text[])
+        "#,
+        &ids,
+        &asset_ids,
+        &types,
+        &from_ids as &[Option<Uuid>],
+        &to_ids as &[Option<Uuid>],
+        &notes as &[Option<String>]
+    )
+    .execute(executor)
+    .await?;
+
+    Ok(result.rows_affected())
 }

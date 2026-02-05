@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT \n                a.id as \"id!\",\n                a.serial_number as \"serial_number!\",\n                p.name as \"product_name!\",\n                a.status::text as \"status!\",\n                o.name as \"outlet_name\",\n                a.condition::text as \"condition!\",\n                a.manufactured_at as \"manufactured_at!\",\n                a.created_at as \"created_at!\"\n            FROM assets a\n            JOIN products p ON a.product_id = p.id\n            LEFT JOIN outlets o ON a.current_outlet_id = o.id\n            WHERE o.org_id = $1\n            ORDER BY a.created_at DESC\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "serial_number!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "product_name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "outlet_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "condition!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "manufactured_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "862008c9d1efc849270a965c68c32897fbaa806b0ba63ef45aeef7cedd2652bf"
+}

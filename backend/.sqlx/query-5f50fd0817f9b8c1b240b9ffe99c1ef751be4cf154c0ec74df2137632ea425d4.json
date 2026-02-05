@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT \n                a.current_outlet_id as \"outlet_id!\",\n                a.product_id as \"product_id!: _\",\n                COUNT(a.id)::bigint as \"quantity!\"\n            FROM assets a\n            WHERE a.current_outlet_id IS NOT NULL\n              AND a.status != 'sold'\n            GROUP BY a.current_outlet_id, a.product_id\n            ORDER BY a.current_outlet_id, a.product_id\n            LIMIT $1 OFFSET $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "outlet_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id!: _",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "quantity!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "5f50fd0817f9b8c1b240b9ffe99c1ef751be4cf154c0ec74df2137632ea425d4"
+}

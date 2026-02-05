@@ -23,25 +23,34 @@ pub struct Warranty {
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+use validator::Validate;
+
+#[derive(Debug, Deserialize, Validate)]
 pub struct CreateWarrantyRequest {
     pub asset_id: AssetId,
     pub outlet_id: OutletId,
+    #[validate(length(min = 1, max = 100))]
     pub customer_name: String,
+    #[validate(length(min = 10, max = 15))]
     pub customer_phone: String,
     pub purchase_date: NaiveDate,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct TransitionWarrantyRequest {
+    #[validate(length(min = 1, max = 50))]
     pub action_key: String,
     pub org_id: Option<uuid::Uuid>, // Extracted from body if needed by workflow
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct ListWarrantiesQuery {
+    #[validate(range(min = 1, max = 100))]
     pub limit: Option<i64>,
+    #[validate(range(min = 0))]
     pub offset: Option<i64>,
     pub outlet_id: Option<OutletId>,
     pub asset_id: Option<AssetId>,
+    #[validate(length(max = 100))]
+    pub search: Option<String>,
 }

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT COUNT(*)::bigint\n                FROM complaints c\n                INNER JOIN outlets o ON c.outlet_id = o.id\n                WHERE o.org_id = $1\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0d3f9ef6891652db4fbc9c66e088c954cf1a94a79bc1a35f77c9a867d201c878"
+}

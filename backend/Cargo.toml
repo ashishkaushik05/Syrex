@@ -3,6 +3,14 @@ name = "backend"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "backend"
+path = "src/lib.rs"
+
+[[bin]]
+name = "backend"
+path = "src/main.rs"
+
 [dependencies]
 actix-web = "4"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
@@ -23,6 +31,7 @@ sqlx = { version = "0.8", features = [
     "migrate",
     "rust_decimal",
 ] }
+validator = { version = "0.19", features = ["derive"] }
 thiserror = "1"
 argon2 = "0.5"
 secrecy = { version = "0.8", features = ["serde"] }
@@ -35,3 +44,4 @@ rust_decimal = { version = "1.40.0", features = ["db-postgres"] }
 aws-config = { version = "1.1", features = ["behavior-version-latest"] }
 aws-sdk-s3 = { version = "1.15", features = ["behavior-version-latest"] }
 actix-multipart = "0.6"
+ammonia = "4.1.2"

@@ -1,5 +1,7 @@
 use super::errors::InventoryError;
-use super::models::{Asset, CreateAssetRequest, SellAssetRequest, TransferAssetRequest};
+use super::models::{
+    Asset, BatchTransferRequest, CreateAssetRequest, SellAssetRequest, TransferAssetRequest,
+};
 use super::repo;
 use crate::business::metadata::{
     AssetCondition, AssetId, AssetStatus, InventoryMovementType, OutletId, ProductId,
@@ -203,8 +205,42 @@ pub async fn update_asset(
         .await?
         .ok_or(InventoryError::NotFound)?;
 
-    // 2. Perform update
     repo::update_asset(pool, id, status, condition, current_outlet_id)
         .await
         .map_err(InventoryError::from)
+}
+
+pub async fn batch_transfer(
+    pool: &PgPool,
+    req: BatchTransferRequest,
+) -> Result<u64, InventoryError> {
+    let mut tx = pool.begin().await?;
+
+    // 1. Get assets to check existence and current outlet
+    let assets = repo::get_assets_by_ids(&mut *tx, &req.asset_ids).await?;
+    if assets.len() != req.asset_ids.len() {
+        // Find which one is missing or just generic error
+        // Find which one is missing or just generic error
+        return Err(InventoryError::NotFound);
+    }
+
+    // 2. Prepare ledger entries (we need current outlet for each)
+    let entries: Vec<(AssetId, Option<OutletId>)> =
+        assets.iter().map(|a| (a.id, a.current_outlet_id)).collect();
+
+    // 3. Update assets
+    repo::batch_update_outlet(&mut *tx, &req.asset_ids, req.to_outlet_id).await?;
+
+    // 4. Create ledger entries
+    repo::batch_create_ledger_entries(
+        &mut *tx,
+        entries,
+        InventoryMovementType::Transfer,
+        Some(req.to_outlet_id),
+        req.note,
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(assets.len() as u64)
 }

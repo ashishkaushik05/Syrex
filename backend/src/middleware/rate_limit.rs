@@ -1,5 +1,5 @@
 use actix_web::{
-    Error, HttpMessage, HttpResponse,
+    Error, HttpMessage,
     dev::{Service, ServiceRequest, ServiceResponse, Transform, forward_ready},
 };
 use futures_util::future::LocalBoxFuture;
@@ -133,23 +133,47 @@ where
 
         let is_authenticated = key.starts_with("user:");
         let limit = if is_authenticated {
-            self.authenticated_limit
+            // Check for admin/manager permission to bypass strict limits
+            // We need to re-extract identity to check permissions
+            // Note: This optimization assumes Identity is available in extensions
+            if let Some(identity) = req.extensions().get::<crate::auth::models::Identity>() {
+                // Use IamManage (Admin) or just check if they have 'manage' rights
+                // For now, we grant 5x limit to anyone with IamManage
+                if identity.has_permission(crate::iam::models::PermissionKey::IamManage) {
+                    self.authenticated_limit * 5.0
+                } else {
+                    self.authenticated_limit
+                }
+            } else {
+                self.authenticated_limit
+            }
         } else {
             self.unauthenticated_limit
         };
 
         // Check rate limit
-        let mut buckets = self.buckets.lock().unwrap();
+        let mut buckets = match self.buckets.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => {
+                // If poisoned, we can either clear it or use the data as is.
+                // Clearing is safer if the structure was corrupted.
+                let mut guard = poisoned.into_inner();
+                guard.clear();
+                guard
+            }
+        };
         let bucket = buckets
             .entry(key.clone())
             .or_insert_with(|| TokenBucket::new(limit, limit / 60.0)); // convert per-minute to per-second
 
         if !bucket.try_consume() {
             let retry_after = bucket.retry_after();
-            drop(buckets);
+            drop(buckets); // Release lock before async block (though it was dropped anyway)
+
+            // Log warning for rate limit exceeded
+            eprintln!("Rate limit exceeded for key: {}", key);
 
             // Return 429 Too Many Requests
-
             return Box::pin(async move {
                 Err(actix_web::error::ErrorTooManyRequests(format!(
                     "Too many requests, retry after {} seconds",

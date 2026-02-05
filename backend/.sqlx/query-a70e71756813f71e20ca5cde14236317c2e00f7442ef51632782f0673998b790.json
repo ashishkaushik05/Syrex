@@ -1,0 +1,193 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE outlets\n        SET\n            name = COALESCE($2, name),\n            outlet_type = COALESCE($3, outlet_type),\n            phone = COALESCE($4, phone),\n            email = COALESCE($5, email),\n            address = COALESCE($6, address),\n            city = COALESCE($7, city),\n            state = COALESCE($8, state),\n            pincode = COALESCE($9, pincode),\n            pan_number = COALESCE($10, pan_number),\n            gst_number = COALESCE($11, gst_number),\n            aadhar_number = COALESCE($12, aadhar_number),\n            brand_name = COALESCE($13, brand_name),\n            sales_person_name = COALESCE($14, sales_person_name),\n            sales_person_number = COALESCE($15, sales_person_number),\n            account_holder_name = COALESCE($16, account_holder_name),\n            bank_name = COALESCE($17, bank_name),\n            bank_branch_name = COALESCE($18, bank_branch_name),\n            bank_account_number = COALESCE($19, bank_account_number),\n            ifsc_code = COALESCE($20, ifsc_code),\n            account_type = COALESCE($21, account_type),\n            org_id = COALESCE($22, org_id)\n        WHERE id = $1\n        RETURNING\n            id as \"id: OutletId\",\n            name,\n            outlet_type as \"outlet_type: OutletType\",\n            phone,\n            email,\n            address,\n            city,\n            state,\n            pincode,\n            pan_number,\n            gst_number,\n            aadhar_number,\n            brand_name,\n            sales_person_name,\n            sales_person_number,\n            account_holder_name,\n            bank_name,\n            bank_branch_name,\n            bank_account_number,\n            ifsc_code,\n            account_type,\n            parent_id as \"parent_id: OutletId\",\n            org_id as \"org_id: crate::business::metadata::OrganizationId\",\n            created_at as \"created_at!\",\n            updated_at as \"updated_at!\",\n            deleted_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: OutletId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "outlet_type: OutletType",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "phone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "address",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "city",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "pincode",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "pan_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "gst_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "aadhar_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "brand_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 13,
+        "name": "sales_person_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 14,
+        "name": "sales_person_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 15,
+        "name": "account_holder_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 16,
+        "name": "bank_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 17,
+        "name": "bank_branch_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 18,
+        "name": "bank_account_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 19,
+        "name": "ifsc_code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 20,
+        "name": "account_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 21,
+        "name": "parent_id: OutletId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 22,
+        "name": "org_id: crate::business::metadata::OrganizationId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 23,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 24,
+        "name": "updated_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 25,
+        "name": "deleted_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "a70e71756813f71e20ca5cde14236317c2e00f7442ef51632782f0673998b790"
+}

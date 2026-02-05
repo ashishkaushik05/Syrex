@@ -3,12 +3,13 @@ use super::models::{CreateWarrantyRequest, TransitionWarrantyRequest};
 use super::service;
 use crate::auth::models::Identity;
 use crate::business::metadata::{UserId, WarrantyId};
+use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use actix_web::{HttpMessage, HttpRequest, HttpResponse, web};
 use sqlx::PgPool;
 
 pub async fn create(
     pool: web::Data<PgPool>,
-    req: web::Json<CreateWarrantyRequest>,
+    req: ValidatedJson<CreateWarrantyRequest>,
 ) -> Result<HttpResponse, WarrantyError> {
     let warranty = service::create_warranty(&pool, req.into_inner()).await?;
     Ok(HttpResponse::Created().json(warranty))
@@ -16,13 +17,31 @@ pub async fn create(
 
 pub async fn list(
     pool: web::Data<PgPool>,
-    query: web::Query<super::models::ListWarrantiesQuery>,
+    query: ValidatedQuery<super::models::ListWarrantiesQuery>,
 ) -> Result<HttpResponse, WarrantyError> {
+    let query = query.into_inner();
     let limit = query.limit.unwrap_or(20);
     let offset = query.offset.unwrap_or(0);
-    let list =
-        service::list_warranties(&pool, limit, offset, query.outlet_id, query.asset_id).await?;
-    Ok(HttpResponse::Ok().json(list))
+    let (data, total) = service::list_warranties(
+        &pool,
+        limit,
+        offset,
+        query.outlet_id,
+        query.asset_id,
+        query.search,
+    )
+    .await?;
+
+    let response = crate::common::models::PaginatedResponse {
+        data,
+        pagination: crate::common::models::PaginationMeta {
+            limit,
+            offset,
+            total,
+        },
+    };
+
+    Ok(HttpResponse::Ok().json(response))
 }
 
 pub async fn get(
@@ -36,7 +55,7 @@ pub async fn get(
 pub async fn transition(
     pool: web::Data<PgPool>,
     id: web::Path<WarrantyId>,
-    req_body: web::Json<TransitionWarrantyRequest>,
+    req_body: ValidatedJson<TransitionWarrantyRequest>,
     req: HttpRequest,
 ) -> Result<HttpResponse, WarrantyError> {
     let identity = req.extensions().get::<Identity>().cloned();
