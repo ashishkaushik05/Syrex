@@ -123,16 +123,18 @@ pub async fn list_complaints(
     offset: Option<i64>,
     search: Option<String>,
 ) -> Result<(Vec<Complaint>, i64), sqlx::Error> {
-    let limit = limit.unwrap_or(100).min(1000);
-    let offset = offset.unwrap_or(0);
+    let limit = limit.unwrap_or(100).clamp(1, 1000);
+    let offset = offset.unwrap_or(0).max(0); // Ensure non-negative offset
 
-    // 1. Get total count
-    // Note: This is a simplified dynamic query building for Count.
-    // Since we are using query_as! macros below which strictly type checks arguments, verifying the count query logic matches is crucial.
-    // However, for simplicity and correctness with sqlx macros, I'll use QueryBuilder for the dynamic part if I can, or separate logic.
-    // Given the branching logic below, I'll calculate total separately for each branch or unify them using QueryBuilder.
-    // Unifying with QueryBuilder is cleaner but requires rewriting the macro based queries.
-    // Let's use QueryBuilder for consistency with other modules.
+    tracing::info!(
+        "list_complaints: Building query with filters - asset_id={:?}, outlet_id={:?}, status={:?}, limit={}, offset={}, search={:?}",
+        asset_id,
+        outlet_id,
+        status,
+        limit,
+        offset,
+        search
+    );
 
     use sqlx::QueryBuilder;
 
@@ -188,17 +190,37 @@ pub async fn list_complaints(
         qb_list.push(")");
     }
 
-    let total: i64 = qb_count.build_query_scalar().fetch_one(pool).await?;
+    tracing::info!("list_complaints: Executing count query");
+    let total: i64 = qb_count
+        .build_query_scalar()
+        .fetch_one(pool)
+        .await
+        .map_err(|e| {
+            tracing::error!("list_complaints: Count query failed: {:?}", e);
+            e
+        })?;
+
+    tracing::info!("list_complaints: Total count = {}", total);
 
     qb_list.push(" ORDER BY created_at DESC LIMIT ");
     qb_list.push_bind(limit);
     qb_list.push(" OFFSET ");
     qb_list.push_bind(offset);
 
+    tracing::info!("list_complaints: Executing data query");
     let complaints = qb_list
         .build_query_as::<Complaint>()
         .fetch_all(pool)
-        .await?;
+        .await
+        .map_err(|e| {
+            tracing::error!("list_complaints: Data query failed: {:?}", e);
+            e
+        })?;
+
+    tracing::info!(
+        "list_complaints: Successfully fetched {} complaints",
+        complaints.len()
+    );
 
     Ok((complaints, total))
 }

@@ -165,7 +165,7 @@ where
             movement_type as "movement_type: InventoryMovementType",
             from_outlet_id as "from_outlet_id: OutletId",
             to_outlet_id as "to_outlet_id: OutletId",
-            note,
+            note as notes,
             created_at
         "#,
         id,
@@ -192,6 +192,9 @@ pub async fn list_assets<'e, E>(
 where
     E: Executor<'e, Database = Postgres> + Copy,
 {
+    let limit = limit.clamp(1, 1000);
+    let offset = offset.max(0);
+
     // First, get the total count with filters
     let mut qb_count = QueryBuilder::new("SELECT COUNT(*) FROM assets WHERE 1=1");
 
@@ -396,5 +399,19 @@ where
     .execute(executor)
     .await?;
 
+    Ok(result.rows_affected())
+}
+
+pub async fn batch_delete_assets<'e, E>(executor: E, ids: &[AssetId]) -> Result<u64, sqlx::Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let uuid_ids: Vec<Uuid> = ids.iter().map(|id| id.0).collect();
+    let result = sqlx::query!(
+        "UPDATE assets SET deleted_at = NOW(), updated_at = NOW() WHERE id = ANY($1)",
+        &uuid_ids
+    )
+    .execute(executor)
+    .await?;
     Ok(result.rows_affected())
 }
