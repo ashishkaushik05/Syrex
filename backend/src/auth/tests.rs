@@ -1,6 +1,5 @@
 use super::models::NewUser;
 use super::service;
-use secrecy::Secret;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -26,7 +25,7 @@ async fn test_session_lifecycles() {
     // 1. Create User
     let new_user = NewUser {
         phone: phone.clone(),
-        password: Secret::new(password.to_string()),
+        password: password.to_string(),
     };
     let user = service::register_user(&pool, new_user)
         .await
@@ -46,7 +45,7 @@ async fn test_session_lifecycles() {
         tokio::time::sleep(tokio::time::Duration::from_millis(10)).await; // Ensure distinct timestamps
         service::login(&pool, &phone, password)
             .await
-            .expect(&format!("Login {} failed", i));
+            .unwrap_or_else(|_| panic!("Login {} failed", i));
     }
     let sessions = service::list_sessions(&pool, user.id)
         .await

@@ -114,3 +114,35 @@ pub struct DashboardStats {
     pub pending_warranties: i64,
     pub low_stock_items: i64,
 }
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ComplaintExportRow {
+    pub id: Uuid,
+    pub description: String,
+    pub status: String,
+    pub customer_phone: String,
+    pub asset_serial_number: Option<String>,
+    pub outlet_name: Option<String>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct WarrantyExportRow {
+    pub id: Uuid,
+    pub warranty_ref_no: Option<String>,
+    pub status: String,
+    pub customer_phone: Option<String>,
+    pub asset_serial_number: String,
+    pub outlet_name: Option<String>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct AuditExportRow {
+    pub id: Uuid,
+    pub action: String,
+    pub entity_type: String,
+    pub entity_id: Uuid,
+    pub actor_id: Uuid,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}

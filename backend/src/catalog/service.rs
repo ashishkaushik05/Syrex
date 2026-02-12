@@ -33,6 +33,7 @@ pub async fn list_products(
     .await
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn update_product(
     pool: &PgPool,
     id: ProductId,

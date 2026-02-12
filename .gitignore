@@ -2,3 +2,6 @@
 # Generated files
 /backend/cookies_*.txt
 /backend/*.log
+
+# SQLx query cache
+/backend/.sqlx/

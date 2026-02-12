@@ -14,17 +14,28 @@ pub async fn live() -> HttpResponse {
     }))
 }
 
-pub async fn ready(pool: web::Data<PgPool>) -> HttpResponse {
-    match sqlx::query("SELECT 1").execute(pool.get_ref()).await {
-        Ok(_) => HttpResponse::Ok().json(json!({
-            "status": "ready"
-        })),
-        Err(e) => {
-            eprintln!("Health check failed: {}", e);
-            HttpResponse::ServiceUnavailable().json(json!({
-                "status": "not_ready",
-                "error": "Database unavailable"
-            }))
-        }
+use crate::storage::MinioClient;
+
+pub async fn ready(pool: web::Data<PgPool>, minio: web::Data<MinioClient>) -> HttpResponse {
+    // Check Database
+    if let Err(e) = sqlx::query("SELECT 1").execute(pool.get_ref()).await {
+        eprintln!("Health check failed (DB): {}", e);
+        return HttpResponse::ServiceUnavailable().json(json!({
+            "status": "not_ready",
+            "error": "Database unavailable"
+        }));
     }
+
+    // Check MinIO
+    if let Err(e) = minio.health_check().await {
+        eprintln!("Health check failed (MinIO): {}", e);
+        return HttpResponse::ServiceUnavailable().json(json!({
+            "status": "not_ready",
+            "error": "Storage unavailable"
+        }));
+    }
+
+    HttpResponse::Ok().json(json!({
+        "status": "ready"
+    }))
 }

@@ -61,7 +61,7 @@ pub async fn transition_instance(
     req_body: ValidatedJson<TransitionInstanceRequest>,
     req: HttpRequest,
 ) -> Result<HttpResponse, WorkflowError> {
-    let identity = req.extensions().get::<Identity>().cloned();
+    let identity = req.extensions().get::<std::sync::Arc<Identity>>().cloned();
     let actor = identity.map(|i| UserId(i.user_id));
     let inst = service::transition(&pool, id.into_inner(), req_body.into_inner(), actor).await?;
     Ok(HttpResponse::Ok().json(inst))

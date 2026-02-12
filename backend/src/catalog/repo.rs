@@ -231,6 +231,7 @@ pub async fn list_products(
     Ok((products, total))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn update_product(
     pool: &PgPool,
     id: ProductId,

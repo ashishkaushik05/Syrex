@@ -2,6 +2,7 @@ use actix_web::web;
 use sqlx::PgPool;
 use tracing::info;
 
+pub mod analytics;
 pub mod api;
 pub mod attachment;
 pub mod audit;

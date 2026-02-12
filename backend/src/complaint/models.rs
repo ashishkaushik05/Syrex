@@ -43,7 +43,7 @@ pub struct Complaint {
 use validator::Validate;
 
 /// Create complaint request
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, Serialize)]
 pub struct CreateComplaintRequest {
     pub asset_id: AssetId,
     pub outlet_id: Option<OutletId>,
@@ -110,4 +110,14 @@ pub struct ListComplaintsQuery {
     pub offset: Option<i64>,
     #[validate(length(max = 100))]
     pub search: Option<String>,
+}
+
+use chrono::NaiveDate;
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct CreateWarrantyFromComplaintRequest {
+    pub purchase_date: NaiveDate,
+    pub warranty_expiry: NaiveDate,
+    #[validate(length(max = 1000))]
+    pub notes: Option<String>,
 }

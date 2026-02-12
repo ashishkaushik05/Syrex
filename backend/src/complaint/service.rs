@@ -6,6 +6,7 @@ use crate::business::metadata::{
     AssetId, AssetStatus, AuditEntityType, ComplaintId, ComplaintStatus, OutletId, UserId,
 };
 use crate::inventory::repo as inventory_repo;
+use chrono::Utc;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -253,4 +254,75 @@ pub async fn update_complaint(
     }
 
     Ok(repo::update_complaint(pool, id, req).await?)
+}
+
+/// Purpose: Create warranty from complaint
+/// Inputs: pool, complaint_id, request
+/// Output: Created warranty
+/// Errors: NotFound, WarrantyAlreadyExists, Database
+pub async fn create_warranty_from_complaint(
+    pool: &PgPool,
+    id: ComplaintId,
+    req: super::models::CreateWarrantyFromComplaintRequest,
+) -> Result<crate::warranty::models::Warranty, ComplaintError> {
+    // Validation
+    if req.purchase_date > Utc::now().date_naive() {
+        return Err(ComplaintError::InvalidData(
+            "Purchase date cannot be in the future".to_string(),
+        ));
+    }
+    if req.warranty_expiry < Utc::now().date_naive() {
+        return Err(ComplaintError::InvalidData(
+            "Warranty already expired".to_string(),
+        ));
+    }
+
+    // 1. Get complaint
+    let complaint = repo::get_complaint(pool, id)
+        .await?
+        .ok_or(ComplaintError::NotFound)?;
+
+    // 2. Check if warranty already exists
+    if crate::warranty::repo::get_warranty_by_complaint_id(pool, id)
+        .await
+        .map_err(ComplaintError::Database)?
+        .is_some()
+    {
+        return Err(ComplaintError::WarrantyAlreadyExists);
+    }
+
+    // 3. construct warranty request
+    let warranty_req = crate::warranty::models::CreateWarrantyRequest {
+        asset_id: complaint.asset_id,
+        outlet_id: complaint
+            .outlet_id
+            .ok_or_else(|| ComplaintError::InvalidData("Complaint must have outlet_id".into()))?,
+        customer_name: complaint.customer_name,
+        customer_phone: complaint.customer_phone,
+        purchase_date: req.purchase_date,
+        complaint_id: Some(id),
+        warranty_expiry: Some(req.warranty_expiry),
+        notes: req.notes,
+    };
+
+    // 4. Create warranty
+    let warranty = crate::warranty::service::create_warranty(pool, warranty_req)
+        .await
+        .map_err(|e| match e {
+            crate::warranty::errors::WarrantyError::Database(db_err) => {
+                ComplaintError::Database(db_err)
+            }
+            crate::warranty::errors::WarrantyError::AssetValidation(msg) => {
+                ComplaintError::InvalidData(msg)
+            }
+            _ => ComplaintError::Database(sqlx::Error::Protocol(e.to_string())),
+        })?;
+
+    // 5. Update complaint status?
+    // Optionally update to 'Resolved' or leave for manual transition?
+    // Requirement is just "Replacement Workflow".
+    // Usually creating a warranty claim implies the complaint is now being handled as a warranty claim.
+    // Let's leave status for now, as the warranty workflow drives the rest.
+
+    Ok(warranty)
 }

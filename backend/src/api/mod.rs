@@ -44,6 +44,10 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                     .route(
                         "/users/{id}",
                         web::delete().to(crate::auth::handlers::delete_user),
+                    )
+                    .route(
+                        "/users/batch-assign",
+                        web::post().to(crate::auth::handlers::batch_assign),
                     ),
             ),
     );
@@ -61,6 +65,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .configure(crate::workflow::api::configure)
             .configure(crate::warranty::api::configure)
             .configure(crate::attachment::api::configure)
-            .configure(crate::reporting::api::configure),
+            .configure(crate::reporting::api::configure)
+            .configure(crate::analytics::api::configure),
     );
 }

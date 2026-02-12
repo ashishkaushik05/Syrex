@@ -7,22 +7,53 @@ use crate::attachment::{
     repo,
 };
 use crate::audit;
-use crate::business::metadata::{AttachmentEntityType, AttachmentId, AuditEntityType};
+use crate::business::metadata::{
+    AttachmentEntityType, AttachmentId, AuditEntityType, OrganizationId,
+};
 use crate::storage::MinioClient;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+/// Virus scanning hook (Stub for future implementation)
+pub trait VirusScanner {
+    fn scan(&self, file_key: &str) -> Result<bool, AttachmentError>;
+}
+
+/// Check if org has exceeded storage quota (Stub)
+async fn check_storage_quota(
+    pool: &PgPool,
+    org_id: Option<OrganizationId>,
+) -> Result<(), AttachmentError> {
+    if let Some(org) = org_id {
+        // Example quota: 10GB
+        const MAX_STORAGE_BYTES: i64 = 10 * 1024 * 1024 * 1024;
+        let usage = repo::get_org_storage_usage(pool, org).await?;
+
+        if usage >= MAX_STORAGE_BYTES {
+            return Err(AttachmentError::Storage(
+                "Storage quota exceeded".to_string(),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Create upload session - generates presigned URL and file key
 pub async fn create_upload_session(
+    pool: &PgPool,
     minio: &MinioClient,
     req: PresignUploadRequest,
+    org_id: Option<OrganizationId>,
 ) -> Result<PresignUploadResponse, AttachmentError> {
-    // Generate unique file key
+    // 1. Check Quota
+    check_storage_quota(pool, org_id).await?;
+
+    // 2. Generate unique file key
     let file_id = Uuid::new_v4();
     let extension = req.file_name.rsplit('.').next().unwrap_or("bin");
     let file_key = format!("attachments/{}.{}", file_id, extension);
 
-    // Generate presigned upload URL
+    // 3. Generate presigned upload URL
     let upload_url = minio
         .generate_presigned_upload(&file_key, &req.mime_type, req.file_size)
         .await

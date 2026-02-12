@@ -76,12 +76,15 @@ pub async fn attach_permission_to_role(
 }
 
 /// Assign a role to a user within an organization
-pub async fn assign_role_to_user(
-    pool: &PgPool,
+pub async fn assign_role_to_user<'e, E>(
+    executor: E,
     role_id: RoleId,
     user_id: UserId,
     org_id: OrganizationId,
-) -> Result<UserRoleAssignment, sqlx::Error> {
+) -> Result<UserRoleAssignment, sqlx::Error>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
     sqlx::query_as!(
         UserRoleAssignment,
         r#"
@@ -96,7 +99,7 @@ pub async fn assign_role_to_user(
         org_id.0,
         role_id.0
     )
-    .fetch_one(pool)
+    .fetch_one(executor)
     .await
 }
 

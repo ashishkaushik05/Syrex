@@ -90,4 +90,8 @@ impl MinioClient {
 
         Ok(())
     }
+    pub async fn health_check(&self) -> Result<(), Box<dyn std::error::Error>> {
+        self.client.list_buckets().send().await?;
+        Ok(())
+    }
 }

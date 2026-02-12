@@ -78,7 +78,7 @@ pub struct CreateOutletRequest {
     pub org_id: Option<OrganizationId>,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, Clone)]
 pub struct UpdateOutletRequest {
     #[validate(length(min = 1, max = 100))]
     pub name: Option<String>,
@@ -110,4 +110,11 @@ pub struct UpdateOutletRequest {
     pub account_type: Option<String>,
     pub parent_id: Option<OutletId>,
     pub org_id: Option<OrganizationId>,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct BatchUpdateOutletRequest {
+    pub outlet_ids: Vec<OutletId>,
+    #[validate(nested)]
+    pub updates: UpdateOutletRequest,
 }

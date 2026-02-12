@@ -62,6 +62,13 @@ where
             .map(|identity| identity.user_id.to_string())
             .unwrap_or_else(|| "anonymous".to_string());
 
+        // Get Org ID if present
+        let org_id = req
+            .extensions()
+            .get::<crate::business::metadata::OrganizationId>()
+            .map(|id| id.0.to_string())
+            .unwrap_or_else(|| "none".to_string());
+
         let fut = self.service.call(req);
 
         Box::pin(async move {
@@ -77,6 +84,7 @@ where
                 status = %status,
                 duration_ms = %duration.as_millis(),
                 user_id = %user_id,
+                org_id = %org_id,
                 "HTTP request completed"
             );
 

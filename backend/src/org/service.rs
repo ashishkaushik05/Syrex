@@ -93,10 +93,10 @@ pub async fn update_org(
     repo::get_org(pool, id).await?.ok_or(OrgError::NotFound)?;
 
     // Validate name if provided
-    if let Some(ref name) = req.name {
-        if name.trim().is_empty() {
-            return Err(OrgError::InvalidData("Name cannot be empty".to_string()));
-        }
+    if let Some(ref name) = req.name
+        && name.trim().is_empty()
+    {
+        return Err(OrgError::InvalidData("Name cannot be empty".to_string()));
     }
 
     // Verify parent exists if specified

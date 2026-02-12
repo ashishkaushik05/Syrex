@@ -31,3 +31,27 @@ INSERT INTO permissions (id, key, description) VALUES
 (gen_random_uuid(), 'workflow:manage', 'Manage workflow definitions'),
 (gen_random_uuid(), 'workflow:execute', 'Execute workflow transitions')
 ON CONFLICT (key) DO UPDATE SET description = EXCLUDED.description;
+
+-- Assign all permissions to Admin role
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r
+CROSS JOIN permissions p
+WHERE r.name = 'Admin'
+ON CONFLICT DO NOTHING;
+
+-- Assign most permissions to Manager role (everything except iam:manage and users:delete)
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r, permissions p
+WHERE r.name = 'Manager' 
+  AND p.key NOT IN ('iam:manage', 'users:delete')
+ON CONFLICT DO NOTHING;
+
+-- Assign basic permissions to Staff role
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r, permissions p
+WHERE r.name = 'Staff' 
+  AND p.key IN ('complaint:read', 'complaint:write', 'assets:read', 'outlet:read', 'warranty:read')
+ON CONFLICT DO NOTHING;

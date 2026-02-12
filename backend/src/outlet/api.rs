@@ -95,44 +95,70 @@ pub async fn restore_outlet(
     Ok(HttpResponse::NoContent().finish())
 }
 
+pub async fn batch_update(
+    pool: web::Data<PgPool>,
+    req: ValidatedJson<super::models::BatchUpdateOutletRequest>,
+) -> Result<impl Responder, AuthError> {
+    let outlets = service::batch_update_outlets(&pool, req.into_inner())
+        .await
+        .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(outlets))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     use crate::iam::models::PermissionKey;
     use crate::middleware::PermissionGuard;
 
     cfg.service(
         web::scope("/outlets")
-            // Read operations - require OutletRead
+            // Root operations: List (GET) and Create (POST)
             .service(
                 web::resource("")
-                    .route(web::get().to(list_outlets))
-                    .wrap(PermissionGuard::new(PermissionKey::OutletRead)),
+                    .route(
+                        web::get()
+                            .to(list_outlets)
+                            .wrap(PermissionGuard::new(PermissionKey::OutletRead)),
+                    )
+                    .route(
+                        web::post()
+                            .to(create_outlet)
+                            .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
+                    ),
             )
+            // Batch operations
+            .service(
+                web::resource("/batch/update").route(
+                    web::patch()
+                        .to(batch_update)
+                        .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
+                ),
+            )
+            // Item operations: Get, Update, Delete, Restore
             .service(
                 web::resource("/{id}")
-                    .route(web::get().to(get_outlet))
-                    .wrap(PermissionGuard::new(PermissionKey::OutletRead)),
+                    .route(
+                        web::get()
+                            .to(get_outlet)
+                            .wrap(PermissionGuard::new(PermissionKey::OutletRead)),
+                    )
+                    .route(
+                        web::patch()
+                            .to(update_outlet)
+                            .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
+                    )
+                    .route(
+                        web::delete()
+                            .to(delete_outlet)
+                            .wrap(PermissionGuard::new(PermissionKey::OutletDelete)),
+                    ),
             )
-            // Write operations - require OutletWrite
             .service(
-                web::resource("")
-                    .route(web::post().to(create_outlet))
-                    .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
-            )
-            .service(
-                web::resource("/{id}")
-                    .route(web::patch().to(update_outlet))
-                    .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
-            )
-            .service(
-                web::resource("/{id}/restore")
-                    .route(web::post().to(restore_outlet))
-                    .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
-            )
-            // Delete operations - require OutletDelete
-            .service(
-                web::resource("/{id}")
-                    .route(web::delete().to(delete_outlet))
-                    .wrap(PermissionGuard::new(PermissionKey::OutletDelete)),
+                web::resource("/{id}/restore").route(
+                    web::post()
+                        .to(restore_outlet)
+                        .wrap(PermissionGuard::new(PermissionKey::OutletWrite)),
+                ),
             ),
     );
 }

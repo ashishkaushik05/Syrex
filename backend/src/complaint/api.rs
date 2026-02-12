@@ -20,33 +20,56 @@ pub async fn update_complaint(
     Ok(HttpResponse::Ok().json(complaint))
 }
 
+/// Purpose: Create warranty from complaint
+/// Inputs: pool, complaint ID, request body
+/// Output: HTTP 201 with created warranty
+/// Errors: 400 Bad Request, 404 Not Found, 409 Conflict, 500 Internal Server Error
+pub async fn create_warranty(
+    pool: web::Data<PgPool>,
+    id: web::Path<ComplaintId>,
+    req: ValidatedJson<super::models::CreateWarrantyFromComplaintRequest>,
+) -> Result<impl Responder, AuthError> {
+    let warranty =
+        service::create_warranty_from_complaint(&pool, id.into_inner(), req.into_inner())
+            .await
+            .map_err(|e| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Created().json(warranty))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     use crate::iam::models::PermissionKey;
     use crate::middleware::PermissionGuard;
 
     cfg.service(
         web::scope("/complaints")
-            // Read operations - require ComplaintRead
+            // Consolidating root resource
             .service(
                 web::resource("")
-                    .route(web::get().to(list_complaints))
-                    .wrap(PermissionGuard::new(PermissionKey::ComplaintRead)),
+                    .route(
+                        web::get()
+                            .to(list_complaints)
+                            .wrap(PermissionGuard::new(PermissionKey::ComplaintRead)),
+                    )
+                    .route(
+                        web::post()
+                            .to(create_complaint)
+                            .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+                    ),
             )
+            // Consolidating /{id} resource
             .service(
                 web::resource("/{id}")
-                    .route(web::get().to(get_complaint))
-                    .wrap(PermissionGuard::new(PermissionKey::ComplaintRead)),
-            )
-            // Write operations - require ComplaintWrite
-            .service(
-                web::resource("")
-                    .route(web::post().to(create_complaint))
-                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
-            )
-            .service(
-                web::resource("/{id}")
-                    .route(web::patch().to(update_complaint))
-                    .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+                    .route(
+                        web::get()
+                            .to(get_complaint)
+                            .wrap(PermissionGuard::new(PermissionKey::ComplaintRead)),
+                    )
+                    .route(
+                        web::patch()
+                            .to(update_complaint)
+                            .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+                    ),
             )
             .service(
                 web::resource("/{id}/assign")
@@ -67,6 +90,11 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::resource("/{id}/close")
                     .route(web::patch().to(close_complaint))
                     .wrap(PermissionGuard::new(PermissionKey::ComplaintWrite)),
+            )
+            .service(
+                web::resource("/{id}/warranty")
+                    .route(web::post().to(create_warranty))
+                    .wrap(PermissionGuard::new(PermissionKey::WarrantyWrite)), // Requires WarrantyWrite
             ),
     );
 }
@@ -183,7 +211,7 @@ pub async fn resolve_complaint(
 ) -> Result<impl Responder, AuthError> {
     let identity = req
         .extensions()
-        .get::<crate::auth::models::Identity>()
+        .get::<std::sync::Arc<crate::auth::models::Identity>>()
         .cloned();
     let user_id = identity.map(|id| UserId(id.user_id));
 

@@ -190,11 +190,14 @@ pub async fn list_outlets(
     Ok((outlets, total))
 }
 
-pub async fn update_outlet(
-    pool: &PgPool,
+pub async fn update_outlet<'e, E>(
+    executor: E,
     id: OutletId,
     req: UpdateOutletRequest,
-) -> Result<Outlet, sqlx::Error> {
+) -> Result<Outlet, sqlx::Error>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
     // Build dynamic update query based on provided fields
     // For simplicity, we'll update all fields (NULL for unchanged)
     sqlx::query_as!(
@@ -275,7 +278,7 @@ pub async fn update_outlet(
         req.account_type,
         req.org_id.map(|id| id.0)
     )
-    .fetch_one(pool)
+    .fetch_one(executor)
     .await
 }
 

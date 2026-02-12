@@ -189,19 +189,17 @@ pub async fn list_complaints(
             .fetch_one(pool)
             .await?
         }
+    } else if let Some(ref status_filter) = status {
+        sqlx::query_scalar!(
+            "SELECT COUNT(*)::bigint FROM complaints WHERE status = $1",
+            status_filter
+        )
+        .fetch_one(pool)
+        .await?
     } else {
-        if let Some(ref status_filter) = status {
-            sqlx::query_scalar!(
-                "SELECT COUNT(*)::bigint FROM complaints WHERE status = $1",
-                status_filter
-            )
+        sqlx::query_scalar!("SELECT COUNT(*)::bigint FROM complaints")
             .fetch_one(pool)
             .await?
-        } else {
-            sqlx::query_scalar!("SELECT COUNT(*)::bigint FROM complaints")
-                .fetch_one(pool)
-                .await?
-        }
     };
 
     // Build list query
@@ -252,11 +250,10 @@ pub async fn list_complaints(
             .fetch_all(pool)
             .await?
         }
-    } else {
-        if let Some(status_filter) = status {
-            sqlx::query_as!(
-                ComplaintListItem,
-                r#"
+    } else if let Some(status_filter) = status {
+        sqlx::query_as!(
+            ComplaintListItem,
+            r#"
                 SELECT 
                     id as "id!",
                     status as "status!",
@@ -268,16 +265,16 @@ pub async fn list_complaints(
                 ORDER BY created_at DESC
                 LIMIT $2 OFFSET $3
                 "#,
-                status_filter,
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await?
-        } else {
-            sqlx::query_as!(
-                ComplaintListItem,
-                r#"
+            status_filter,
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await?
+    } else {
+        sqlx::query_as!(
+            ComplaintListItem,
+            r#"
                 SELECT 
                     id as "id!",
                     status as "status!",
@@ -288,12 +285,11 @@ pub async fn list_complaints(
                 ORDER BY created_at DESC
                 LIMIT $1 OFFSET $2
                 "#,
-                limit,
-                offset
-            )
-            .fetch_all(pool)
-            .await?
-        }
+            limit,
+            offset
+        )
+        .fetch_all(pool)
+        .await?
     };
 
     Ok((items, total.unwrap_or(0)))
@@ -490,146 +486,6 @@ pub async fn get_dashboard_stats(
     }
 }
 
-pub async fn get_complaint_trend(
-    pool: &PgPool,
-    org_id: Option<OrganizationId>,
-) -> Result<Vec<TrendData>, ReportError> {
-    let result = if let Some(org) = org_id {
-        sqlx::query_as!(
-            TrendData,
-            r#"
-            SELECT 
-                TO_CHAR(c.created_at, 'YYYY-MM') as "period!",
-                COUNT(*)::bigint as "count!"
-            FROM complaints c
-            JOIN outlets o ON c.outlet_id = o.id
-            WHERE o.org_id = $1
-            GROUP BY 1
-            ORDER BY 1 DESC
-            LIMIT 12
-            "#,
-            org.0
-        )
-        .fetch_all(pool)
-        .await?
-    } else {
-        sqlx::query_as!(
-            TrendData,
-            r#"
-            SELECT 
-                TO_CHAR(created_at, 'YYYY-MM') as "period!",
-                COUNT(*)::bigint as "count!"
-            FROM complaints
-            GROUP BY 1
-            ORDER BY 1 DESC
-            LIMIT 12
-            "#
-        )
-        .fetch_all(pool)
-        .await?
-    };
-    Ok(result)
-}
-
-pub async fn get_sales_trend(
-    pool: &PgPool,
-    org_id: Option<OrganizationId>,
-) -> Result<Vec<TrendData>, ReportError> {
-    // Sales are defined as OUTWARD movements in ledger
-    let result = if let Some(org) = org_id {
-        sqlx::query_as!(
-            TrendData,
-            r#"
-            SELECT 
-                TO_CHAR(l.created_at, 'YYYY-MM') as "period!",
-                COUNT(*)::bigint as "count!"
-            FROM inventory_ledger l
-            JOIN outlets o ON l.from_outlet_id = o.id
-            -- We assume outward from our outlet is a sale/dispatch
-            WHERE l.movement_type = 'outward'
-              AND o.org_id = $1
-            GROUP BY 1
-            ORDER BY 1 DESC
-            LIMIT 12
-            "#,
-            org.0
-        )
-        .fetch_all(pool)
-        .await?
-    } else {
-        sqlx::query_as!(
-            TrendData,
-            r#"
-            SELECT 
-                TO_CHAR(created_at, 'YYYY-MM') as "period!",
-                COUNT(*)::bigint as "count!"
-            FROM inventory_ledger
-            WHERE movement_type = 'outward'
-            GROUP BY 1
-            ORDER BY 1 DESC
-            LIMIT 12
-            "#
-        )
-        .fetch_all(pool)
-        .await?
-    };
-    Ok(result)
-}
-
-pub async fn get_top_products(
-    pool: &PgPool,
-    org_id: Option<OrganizationId>,
-    limit: i64,
-) -> Result<Vec<TopEntity>, ReportError> {
-    let limit = limit.clamp(1, 100);
-    // Top products by sales (outward movement)
-    let result = if let Some(org) = org_id {
-        sqlx::query_as!(
-            TopEntity,
-            r#"
-            SELECT 
-                p.id as "id!",
-                p.name as "name!",
-                COUNT(l.id)::bigint as "count!"
-            FROM products p
-            JOIN assets a ON a.product_id = p.id
-            JOIN inventory_ledger l ON l.asset_id = a.id
-            JOIN outlets o ON l.from_outlet_id = o.id
-            WHERE l.movement_type = 'outward'
-              AND o.org_id = $1
-            GROUP BY p.id, p.name
-            ORDER BY "count!" DESC
-            LIMIT $2
-            "#,
-            org.0,
-            limit
-        )
-        .fetch_all(pool)
-        .await?
-    } else {
-        sqlx::query_as!(
-            TopEntity,
-            r#"
-            SELECT 
-                p.id as "id!",
-                p.name as "name!",
-                COUNT(l.id)::bigint as "count!"
-            FROM products p
-            JOIN assets a ON a.product_id = p.id
-            JOIN inventory_ledger l ON l.asset_id = a.id
-            WHERE l.movement_type = 'outward'
-            GROUP BY p.id, p.name
-            ORDER BY "count!" DESC
-            LIMIT $1
-            "#,
-            limit
-        )
-        .fetch_all(pool)
-        .await?
-    };
-    Ok(result)
-}
-
 pub async fn export_assets(
     pool: &PgPool,
     org_id: Option<OrganizationId>,
@@ -674,6 +530,164 @@ pub async fn export_assets(
             JOIN products p ON a.product_id = p.id
             LEFT JOIN outlets o ON a.current_outlet_id = o.id
             ORDER BY a.created_at DESC
+            "#
+        )
+        .fetch_all(pool)
+        .await?
+    };
+    Ok(result)
+}
+
+pub async fn export_complaints(
+    pool: &PgPool,
+    org_id: Option<OrganizationId>,
+) -> Result<Vec<ComplaintExportRow>, ReportError> {
+    let result = if let Some(org) = org_id {
+        sqlx::query_as!(
+            ComplaintExportRow,
+            r#"
+            SELECT 
+                c.id as "id!",
+                c.description as "description!",
+                c.status::text as "status!",
+                c.customer_phone as "customer_phone!",
+                a.serial_number as "asset_serial_number",
+                o.name as "outlet_name",
+                c.created_at as "created_at!"
+            FROM complaints c
+            LEFT JOIN assets a ON c.asset_id = a.id
+            LEFT JOIN outlets o ON c.outlet_id = o.id
+            WHERE o.org_id = $1
+            ORDER BY c.created_at DESC
+            "#,
+            org.0
+        )
+        .fetch_all(pool)
+        .await?
+    } else {
+        sqlx::query_as!(
+            ComplaintExportRow,
+            r#"
+            SELECT 
+                c.id as "id!",
+                c.description as "description!",
+                c.status::text as "status!",
+                c.customer_phone as "customer_phone!",
+                a.serial_number as "asset_serial_number",
+                o.name as "outlet_name",
+                c.created_at as "created_at!"
+            FROM complaints c
+            LEFT JOIN assets a ON c.asset_id = a.id
+            LEFT JOIN outlets o ON c.outlet_id = o.id
+            ORDER BY c.created_at DESC
+            "#
+        )
+        .fetch_all(pool)
+        .await?
+    };
+    Ok(result)
+}
+
+pub async fn export_warranties(
+    pool: &PgPool,
+    org_id: Option<OrganizationId>,
+) -> Result<Vec<WarrantyExportRow>, ReportError> {
+    let result = if let Some(org) = org_id {
+        sqlx::query_as!(
+            WarrantyExportRow,
+            r#"
+            SELECT 
+                w.id as "id!",
+                w.id::text as "warranty_ref_no", -- Placeholder
+                ws.key::text as "status!",
+                w.customer_phone as "customer_phone",
+                a.serial_number as "asset_serial_number!",
+                o.name as "outlet_name",
+                w.created_at as "created_at!"
+            FROM warranties w
+            JOIN assets a ON w.asset_id = a.id
+            LEFT JOIN outlets o ON w.outlet_id = o.id
+            JOIN workflow_instances wi ON w.workflow_instance_id = wi.id
+            JOIN workflow_states ws ON wi.current_state_id = ws.id
+            WHERE o.org_id = $1
+            ORDER BY w.created_at DESC
+            "#,
+            org.0
+        )
+        .fetch_all(pool)
+        .await?
+    } else {
+        sqlx::query_as!(
+            WarrantyExportRow,
+            r#"
+            SELECT 
+                w.id as "id!",
+                w.id::text as "warranty_ref_no", -- Placeholder
+                ws.key::text as "status!",
+                w.customer_phone as "customer_phone",
+                a.serial_number as "asset_serial_number!",
+                o.name as "outlet_name",
+                w.created_at as "created_at!"
+            FROM warranties w
+            JOIN assets a ON w.asset_id = a.id
+            LEFT JOIN outlets o ON w.outlet_id = o.id
+            JOIN workflow_instances wi ON w.workflow_instance_id = wi.id
+            JOIN workflow_states ws ON wi.current_state_id = ws.id
+            ORDER BY w.created_at DESC
+            "#
+        )
+        .fetch_all(pool)
+        .await?
+    };
+    Ok(result)
+}
+
+pub async fn export_audit(
+    pool: &PgPool,
+    org_id: Option<OrganizationId>,
+) -> Result<Vec<AuditExportRow>, ReportError> {
+    // NOTE: Audits might not have direct link to org unless we join all entities or audit logs have org_id.
+    // Assuming audit_logs has org_id or we filter by something else.
+    // For now, let's just return all for admins if org_id is filtered, it might be tricky.
+    // Let's assume audits table has context_org_id if Phase 21 implemented it.
+    // Checking Phase 21 changes... Audit logs usually have generic target.
+
+    // Correcting: `audit_logs` has `organization_id`.
+
+    let result = if let Some(org) = org_id {
+        sqlx::query_as!(
+            AuditExportRow,
+            r#"
+            SELECT 
+                id as "id!",
+                action as "action!",
+                entity_type::text as "entity_type!",
+                entity_id as "entity_id!",
+                user_id as "actor_id!",
+                created_at as "created_at!"
+            FROM audit_logs
+            WHERE org_id = $1
+            ORDER BY created_at DESC
+            LIMIT 1000
+            "#,
+            org.0
+        )
+        .fetch_all(pool)
+        .await?
+    } else {
+        sqlx::query_as!(
+            AuditExportRow,
+            r#"
+            SELECT 
+                id as "id!",
+                action as "action!",
+                entity_type::text as "entity_type!",
+                entity_id as "entity_id!",
+                user_id as "actor_id!",
+                created_at as "created_at!"
+            FROM audit_logs
+            ORDER BY created_at DESC
+            LIMIT 1000
             "#
         )
         .fetch_all(pool)

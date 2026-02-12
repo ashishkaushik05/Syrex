@@ -58,6 +58,17 @@ pub async fn transition(
     engine::transition(pool, id, &req.action_key, actor, org_id).await
 }
 
+pub async fn transition_tx(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    pool: &PgPool,
+    id: WorkflowInstanceId,
+    req: TransitionInstanceRequest,
+    actor: Option<UserId>,
+) -> Result<WorkflowInstance, WorkflowError> {
+    let org_id = req.org_id.map(OrganizationId);
+    engine::transition_tx(tx, pool, id, &req.action_key, actor, org_id).await
+}
+
 pub async fn list_definitions(
     pool: &PgPool,
     limit: Option<i64>,

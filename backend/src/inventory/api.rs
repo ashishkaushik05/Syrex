@@ -4,14 +4,26 @@ use super::models::{
 };
 use super::service;
 use crate::auth::errors::AuthError;
-use crate::business::metadata::{AssetId, ProductId};
+use crate::business::metadata::{AssetCondition, AssetId, AssetStatus, ProductId};
 use crate::common::validation::{ValidatedJson, ValidatedQuery};
 use crate::storage::StorageService;
 use actix_multipart::Multipart;
-use actix_web::{HttpResponse, Responder, web};
+use actix_web::{HttpResponse, Responder, guard, web};
 use futures_util::StreamExt;
 use sqlx::PgPool;
 use validator::Validate; // Added import
+
+pub async fn create_asset_json(
+    pool: web::Data<PgPool>,
+    storage: web::Data<StorageService>,
+    req: ValidatedJson<CreateAssetRequest>,
+) -> Result<impl Responder, AuthError> {
+    let asset = service::create_asset(&pool, &storage, req.into_inner(), None)
+        .await
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Created().json(asset))
+}
 
 pub async fn create_asset(
     pool: web::Data<PgPool>,
@@ -143,11 +155,25 @@ pub async fn list_assets(
     query: ValidatedQuery<ListAssetsQuery>,
 ) -> Result<impl Responder, AuthError> {
     let query = query.into_inner();
+    tracing::debug!(
+        "Listing assets with filters: status={:?}, limit={}, offset={}",
+        query.status,
+        query.limit.unwrap_or(50),
+        query.offset.unwrap_or(0)
+    );
+    let status = match query.status {
+        Some(s) => Some(
+            serde_json::from_value::<AssetStatus>(serde_json::Value::String(s))
+                .map_err(|_| AuthError::InvalidInput("Invalid status".to_string()))?,
+        ),
+        None => None,
+    };
+
     let (assets, total) = service::list_assets(
         &pool,
         query.outlet_id,
         query.product_id,
-        query.status,
+        status,
         query.search.clone(),
         query.limit,
         query.offset,
@@ -155,8 +181,8 @@ pub async fn list_assets(
     .await
     .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
 
-    let limit = query.limit.unwrap_or(20).min(100);
-    let offset = query.offset.unwrap_or(0);
+    let limit = query.limit.unwrap_or(20).clamp(1, 100);
+    let offset = query.offset.unwrap_or(0).max(0);
 
     let response = crate::common::models::PaginatedResponse {
         data: assets,
@@ -176,11 +202,28 @@ pub async fn update_asset(
     req: ValidatedJson<UpdateAssetRequest>,
 ) -> Result<impl Responder, AuthError> {
     let req = req.into_inner();
+
+    let status = match req.status {
+        Some(s) => Some(
+            serde_json::from_value::<AssetStatus>(serde_json::Value::String(s))
+                .map_err(|_| AuthError::InvalidInput("Invalid status".to_string()))?,
+        ),
+        None => None,
+    };
+
+    let condition = match req.condition {
+        Some(s) => Some(
+            serde_json::from_value::<AssetCondition>(serde_json::Value::String(s))
+                .map_err(|_| AuthError::InvalidInput("Invalid condition".to_string()))?,
+        ),
+        None => None,
+    };
+
     let asset = service::update_asset(
         &pool,
         id.into_inner(),
-        req.status,
-        req.condition,
+        status,
+        condition,
         req.current_outlet_id,
     )
     .await
@@ -200,48 +243,93 @@ pub async fn batch_transfer(
     Ok(HttpResponse::Ok().json(serde_json::json!({ "count": count })))
 }
 
+pub async fn batch_create_assets(
+    pool: web::Data<PgPool>,
+    req: ValidatedJson<super::models::BatchCreateAssetsRequest>,
+) -> Result<impl Responder, AuthError> {
+    let assets = service::batch_create_assets(&pool, req.into_inner())
+        .await
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Created().json(assets))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     use crate::iam::models::PermissionKey;
     use crate::middleware::PermissionGuard;
 
     cfg.service(
-        web::scope("/assets")
-            // Read operations - require AssetsRead
-            .service(
-                web::resource("")
-                    .route(web::get().to(list_assets))
-                    .wrap(PermissionGuard::new(PermissionKey::AssetsRead)),
-            )
-            .service(
-                web::resource("/batch/transfer")
-                    .route(web::post().to(batch_transfer))
-                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
-            )
-            .service(
-                web::resource("/{serial}")
-                    .route(web::get().to(get_asset))
-                    .wrap(PermissionGuard::new(PermissionKey::AssetsRead)),
-            )
-            // Write operations - require AssetsWrite
-            .service(
-                web::resource("")
-                    .route(web::post().to(create_asset))
-                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
-            )
-            .service(
-                web::resource("/{id}")
-                    .route(web::patch().to(update_asset))
-                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
-            )
-            .service(
-                web::resource("/{id}/transfer")
-                    .route(web::post().to(transfer_asset))
-                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
-            )
-            .service(
-                web::resource("/{id}/sold")
-                    .route(web::post().to(mark_sold))
-                    .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
-            ),
+        web::scope("/inventory").service(
+            web::scope("/assets")
+                .service(
+                    web::resource("")
+                        .route(
+                            web::get()
+                                .to(list_assets)
+                                .wrap(PermissionGuard::new(PermissionKey::AssetsRead)),
+                        )
+                        .route(
+                            web::post()
+                                .guard(guard::Header("content-type", "application/json"))
+                                .to(create_asset_json)
+                                .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+                        )
+                        .route(
+                            web::post()
+                                .to(create_asset)
+                                .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+                        ),
+                )
+                .service(
+                    web::resource("/batch")
+                        .route(web::post().to(batch_create_assets))
+                        .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+                )
+                .service(
+                    web::resource("/batch/transfer")
+                        .route(web::post().to(batch_transfer))
+                        .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+                )
+                .service(
+                    web::resource("/batch/delete")
+                        .route(web::post().to(batch_delete))
+                        .wrap(PermissionGuard::new(PermissionKey::AssetsDelete)),
+                )
+                // Item operations: Get (GET) and Update (PATCH)
+                .service(
+                    web::resource("/{id}")
+                        .route(
+                            web::get()
+                                .to(get_asset)
+                                .wrap(PermissionGuard::new(PermissionKey::AssetsRead)),
+                        )
+                        .route(
+                            web::patch()
+                                .to(update_asset)
+                                .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+                        ),
+                )
+                .service(
+                    web::resource("/{id}/transfer")
+                        .route(web::post().to(transfer_asset))
+                        .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+                )
+                .service(
+                    web::resource("/{id}/sold")
+                        .route(web::post().to(mark_sold))
+                        .wrap(PermissionGuard::new(PermissionKey::AssetsWrite)),
+                ),
+        ),
     );
+}
+
+pub async fn batch_delete(
+    pool: web::Data<PgPool>,
+    req: ValidatedJson<super::models::BatchDeleteRequest>,
+) -> Result<impl Responder, AuthError> {
+    let count = service::batch_delete(&pool, req.into_inner())
+        .await
+        .map_err(|e: crate::inventory::errors::InventoryError| -> AuthError { e.into() })?;
+
+    Ok(HttpResponse::Ok().json(serde_json::json!({ "count": count })))
 }

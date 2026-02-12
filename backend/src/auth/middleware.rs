@@ -56,12 +56,24 @@ where
         let svc = self.service.clone();
 
         Box::pin(async move {
-            // 1. Check for cookie
-            let session_cookie = match req.cookie("syrex_session") {
-                Some(c) => c,
+            // 1. Check for cookie or Bearer token
+            let session_token = match req.cookie("syrex_session") {
+                Some(c) => Some(c.value().to_string()),
                 None => {
-                    // No cookie -> Anonymous. Proceed.
-                    // If route requires auth, it will check for Identity presence later.
+                    // Check Authorization header
+                    req.headers()
+                        .get("Authorization")
+                        .and_then(|h| h.to_str().ok())
+                        .and_then(|s| {
+                            s.strip_prefix("Bearer ")
+                                .map(|stripped| stripped.to_string())
+                        })
+                }
+            };
+
+            let token_str = match session_token {
+                Some(ref t) => t.as_str(),
+                None => {
                     return svc.call(req).await;
                 }
             };
@@ -78,7 +90,7 @@ where
             };
 
             // 3. Validate Session and populate Identity with cached permissions
-            let identity = match service::verify_session(pool, session_cookie.value()).await {
+            let identity = match service::verify_session(pool, token_str).await {
                 Ok(Some((session, user))) => {
                     use crate::business::metadata::UserId;
                     use crate::iam;

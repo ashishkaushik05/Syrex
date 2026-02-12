@@ -55,31 +55,30 @@ pub async fn get_dashboard_stats(
     repo::get_dashboard_stats(pool, org_id).await
 }
 
-pub async fn get_complaint_trend(
-    pool: &PgPool,
-    org_id: Option<OrganizationId>,
-) -> Result<Vec<TrendData>, ReportError> {
-    repo::get_complaint_trend(pool, org_id).await
-}
-
-pub async fn get_sales_trend(
-    pool: &PgPool,
-    org_id: Option<OrganizationId>,
-) -> Result<Vec<TrendData>, ReportError> {
-    repo::get_sales_trend(pool, org_id).await
-}
-
-pub async fn get_top_products(
-    pool: &PgPool,
-    org_id: Option<OrganizationId>,
-    limit: i64,
-) -> Result<Vec<TopEntity>, ReportError> {
-    repo::get_top_products(pool, org_id, limit).await
-}
-
 pub async fn export_assets(
     pool: &PgPool,
     org_id: Option<OrganizationId>,
 ) -> Result<Vec<AssetExportRow>, ReportError> {
     repo::export_assets(pool, org_id).await
+}
+
+pub async fn export_complaints(
+    pool: &PgPool,
+    org_id: Option<OrganizationId>,
+) -> Result<Vec<ComplaintExportRow>, ReportError> {
+    repo::export_complaints(pool, org_id).await
+}
+
+pub async fn export_warranties(
+    pool: &PgPool,
+    org_id: Option<OrganizationId>,
+) -> Result<Vec<WarrantyExportRow>, ReportError> {
+    repo::export_warranties(pool, org_id).await
+}
+
+pub async fn export_audit(
+    pool: &PgPool,
+    org_id: Option<OrganizationId>,
+) -> Result<Vec<AuditExportRow>, ReportError> {
+    repo::export_audit(pool, org_id).await
 }

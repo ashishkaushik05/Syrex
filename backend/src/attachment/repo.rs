@@ -4,6 +4,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 /// Insert attachment metadata into database
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_attachment(
     pool: &PgPool,
     id: AttachmentId,
@@ -103,4 +104,27 @@ pub async fn delete_attachment(pool: &PgPool, id: AttachmentId) -> Result<(), sq
         .await?;
 
     Ok(())
+}
+
+/// Calculate total storage usage for an organization (in bytes)
+pub async fn get_org_storage_usage(
+    pool: &PgPool,
+    org_id: crate::business::metadata::OrganizationId,
+) -> Result<i64, sqlx::Error> {
+    // Sum file_size of attachments linked to this org's outlets
+    // This is a simplified check. Ideally we'd check all entities belonging to the org.
+    let usage = sqlx::query!(
+        r#"
+        SELECT COALESCE(SUM(a.file_size), 0)::bigint as "total!"
+        FROM attachments a
+        JOIN outlets o ON a.entity_id = o.id
+        WHERE a.entity_type = 'outlet' AND o.org_id = $1
+        "#,
+        org_id.0
+    )
+    .fetch_one(pool)
+    .await?
+    .total;
+
+    Ok(usage)
 }

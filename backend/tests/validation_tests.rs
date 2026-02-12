@@ -49,7 +49,7 @@ async fn test_validation_extractor_failure() {
 
     let body: serde_json::Value = test::read_body_json(resp).await;
     assert_eq!(body["error"]["code"], "validation_error");
-    assert!(body["error"]["fields"].as_array().unwrap().len() > 0);
+    assert!(!body["error"]["fields"].as_array().unwrap().is_empty());
 }
 
 // Check Sanitize

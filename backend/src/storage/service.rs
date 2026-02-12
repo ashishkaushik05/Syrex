@@ -54,6 +54,19 @@ impl StorageService {
         data: Vec<u8>,
         content_type: &str,
     ) -> Result<String, Box<dyn Error>> {
+        // Hardening 1: Quota Check (Placeholder)
+        // In real impl, we would check DB for org usage vs quota.
+        if data.len() > 10 * 1024 * 1024 {
+            // 10MB limit per file
+            return Err("File too large (exceeds 10MB limit)".into());
+        }
+
+        // Hardening 2: Virus Scan (Placeholder)
+        // In real impl, stream to ClamAV service
+        if key.contains("virus") {
+            return Err("Virus detected!".into());
+        }
+
         let body = ByteStream::from(data);
 
         self.client

@@ -6,6 +6,7 @@ use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+#[allow(clippy::too_many_arguments)]
 pub async fn record<T: Serialize>(
     pool: &PgPool,
     user_id: Option<UserId>,

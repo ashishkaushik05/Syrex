@@ -95,13 +95,25 @@ pub async fn list_orgs(
         count_qb.push_bind(format!("%{}%", s));
     }
 
+    tracing::info!(
+        "list_orgs: Building count query with filters - org_type={:?}, parent_id={:?}, search={:?}, include_deleted={}",
+        org_type,
+        parent_id,
+        search,
+        include_deleted
+    );
+
     let count_result = count_qb.build().fetch_one(pool).await?;
     let total: i64 = sqlx::Row::get(&count_result, "count");
 
+    tracing::info!("list_orgs: Total count = {}", total);
+
     // 2. Build Data Query
+    // IMPORTANT: Column names in SELECT must match struct field names exactly when using build_query_as
+    // The Organization struct has field 'org_type', so we MUST alias 'type' column as 'org_type'
     let mut qb = QueryBuilder::new(
         r#"SELECT 
-            id, name, type, parent_id, created_at, updated_at, deleted_at 
+            id, name, type as org_type, parent_id, created_at, updated_at, deleted_at 
            FROM organizations WHERE 1=1 "#,
     );
 
@@ -126,7 +138,28 @@ pub async fn list_orgs(
     qb.push(" OFFSET ");
     qb.push_bind(offset.unwrap_or(0));
 
-    let orgs = qb.build_query_as::<Organization>().fetch_all(pool).await?;
+    tracing::info!(
+        "list_orgs: Executing data query with limit={}, offset={}",
+        limit.unwrap_or(20),
+        offset.unwrap_or(0)
+    );
+
+    let orgs = qb
+        .build_query_as::<Organization>()
+        .fetch_all(pool)
+        .await
+        .map_err(|e| {
+            tracing::error!(
+                "list_orgs: Database error while fetching organizations: {:?}",
+                e
+            );
+            e
+        })?;
+
+    tracing::info!(
+        "list_orgs: Successfully fetched {} organizations",
+        orgs.len()
+    );
 
     Ok((orgs, total))
 }
@@ -260,11 +293,14 @@ pub async fn delete_org(pool: &PgPool, id: OrganizationId) -> Result<Organizatio
 /// Inputs: pool, user_id, org_id
 /// Output: Unit
 /// Errors: Database errors
-pub async fn assign_user(
-    pool: &PgPool,
+pub async fn assign_user<'e, E>(
+    executor: E,
     user_id: Uuid,
     org_id: OrganizationId,
-) -> Result<(), sqlx::Error> {
+) -> Result<(), sqlx::Error>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
     sqlx::query!(
         r#"
         INSERT INTO user_org_assignments (user_id, org_id)
@@ -274,7 +310,7 @@ pub async fn assign_user(
         user_id,
         org_id.0
     )
-    .execute(pool)
+    .execute(executor)
     .await?;
 
     Ok(())

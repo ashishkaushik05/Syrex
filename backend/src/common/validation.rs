@@ -138,7 +138,7 @@ pub fn validate_email(email: &str) -> Result<(), Error> {
 
 /// Validate pagination parameters
 pub fn validate_pagination(limit: i64, offset: i64) -> Result<(), Error> {
-    if limit < 1 || limit > 100 {
+    if !(1..=100).contains(&limit) {
         return Err(ErrorBadRequest("limit must be between 1 and 100"));
     }
     if offset < 0 {
@@ -159,6 +159,7 @@ mod tests {
     use validator::Validate;
 
     #[derive(Debug, Deserialize, Validate)]
+    #[allow(dead_code)]
     struct TestRequest {
         #[validate(length(min = 3))]
         name: String,

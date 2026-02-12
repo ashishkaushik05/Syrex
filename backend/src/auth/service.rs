@@ -119,26 +119,23 @@ pub async fn get_full_profile(pool: &PgPool, user_id: Uuid) -> Result<AuthMeResp
     // 2. Batch query: Get all organizations for user
     let orgs = org::repo::list_orgs_for_user(pool, user_id)
         .await
-        .map_err(|e| AuthError::DatabaseError(sqlx::Error::from(e)))?;
+        .map_err(AuthError::DatabaseError)?;
 
     // 3. Batch query: Get all roles across all orgs (1 query instead of N)
     let all_roles = iam::repo::get_all_roles_for_user(pool, uid)
         .await
-        .map_err(|e| AuthError::DatabaseError(e))?;
+        .map_err(AuthError::DatabaseError)?;
 
     // 4. Batch query: Get all permissions across all orgs (1 query instead of N)
     let all_permissions = iam::repo::get_all_permissions_for_user(pool, uid)
         .await
-        .map_err(|e| AuthError::DatabaseError(e))?;
+        .map_err(AuthError::DatabaseError)?;
 
     // 5. Group roles by org_id in memory
     let mut roles_by_org: std::collections::HashMap<OrganizationId, Vec<String>> =
         std::collections::HashMap::new();
     for (org_id, role) in all_roles {
-        roles_by_org
-            .entry(org_id)
-            .or_insert_with(Vec::new)
-            .push(role.name);
+        roles_by_org.entry(org_id).or_default().push(role.name);
     }
 
     // 6. Build response by combining org data with roles and permissions
@@ -225,4 +222,37 @@ pub async fn update_user_admin(
 /// Delete user (soft delete)
 pub async fn delete_user(pool: &PgPool, user_id: Uuid) -> Result<(), AuthError> {
     repo::delete_user(pool, user_id).await
+}
+
+pub async fn batch_assign_users(
+    pool: &PgPool,
+    req: crate::auth::models::BatchAssignRequest,
+) -> Result<(), AuthError> {
+    let mut tx = pool.begin().await.map_err(AuthError::DatabaseError)?;
+
+    for user_id in req.user_ids {
+        // 1. Assign user to organization
+        crate::org::repo::assign_user(
+            &mut *tx,
+            user_id,
+            crate::business::metadata::OrganizationId(req.target_org_id),
+        )
+        .await
+        .map_err(AuthError::DatabaseError)?;
+
+        // 2. Assign roles
+        for role_id in &req.role_ids {
+            crate::iam::repo::assign_role_to_user(
+                &mut *tx,
+                crate::business::metadata::RoleId(*role_id),
+                crate::business::metadata::UserId(user_id),
+                crate::business::metadata::OrganizationId(req.target_org_id),
+            )
+            .await
+            .map_err(AuthError::DatabaseError)?;
+        }
+    }
+
+    tx.commit().await.map_err(AuthError::DatabaseError)?;
+    Ok(())
 }

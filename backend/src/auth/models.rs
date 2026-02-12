@@ -21,7 +21,7 @@ pub struct User {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, Serialize)]
 pub struct UpdateProfileRequest {
     #[validate(length(max = 100))]
     pub name: Option<String>,
@@ -90,7 +90,7 @@ impl Identity {
 
 use std::fmt;
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Serialize, Validate)]
 pub struct NewUser {
     #[validate(length(min = 10, max = 15), custom(function = "validate_phone"))]
     pub phone: String,
@@ -107,7 +107,7 @@ impl fmt::Debug for NewUser {
     }
 }
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Serialize, Validate)]
 pub struct LoginRequest {
     #[validate(length(min = 10, max = 15), custom(function = "validate_phone"))]
     pub phone: String,
@@ -165,4 +165,11 @@ pub struct AuthMeResponse {
     #[serde(flatten)]
     pub user: UserProfile,
     pub orgs: Vec<UserOrgSummary>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Validate)]
+pub struct BatchAssignRequest {
+    pub user_ids: Vec<Uuid>,
+    pub target_org_id: Uuid,
+    pub role_ids: Vec<Uuid>,
 }

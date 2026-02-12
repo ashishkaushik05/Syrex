@@ -1,0 +1,40 @@
+{
+  "apiBaseUrl": "http://localhost:8080",
+  "testUsers": {
+    "admin": {
+      "phone": "919876543210",
+      "password": "password123"
+    },
+    "manager": {
+      "phone": "919876543211",
+      "password": "password123"
+    },
+    "staff": {
+      "phone": "919876543212",
+      "password": "password123"
+    },
+    "unverified": {
+      "phone": "919876543213",
+      "password": "password123"
+    }
+  },
+  "testData": {
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "outletId": "20000000-0000-0000-0000-000000000001",
+    "productId": "30000000-0000-0000-0000-000000000001",
+    "assetId": "40000000-0000-0000-0000-000000000001",
+    "complaintId": "60000000-0000-0000-0000-000000000001"
+  },
+  "timeout": 5000,
+  "expectedResponseCodes": {
+    "success": [
+      200,
+      201
+    ],
+    "unauthorized": 401,
+    "forbidden": 403,
+    "notFound": 404,
+    "badRequest": 400,
+    "conflict": 409
+  }
+}

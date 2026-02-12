@@ -76,34 +76,28 @@ where
 fn extract_org_id(req: &ServiceRequest) -> Option<OrganizationId> {
     // 1. Try path parameter
     // Look for "org_id" in the path match info
-    if let Some(org_id_str) = req.match_info().get("org_id") {
-        if let Ok(uuid) = Uuid::parse_str(org_id_str) {
-            return Some(OrganizationId(uuid));
-        }
+    if let Some(org_id_str) = req.match_info().get("org_id")
+        && let Ok(uuid) = Uuid::parse_str(org_id_str)
+    {
+        return Some(OrganizationId(uuid));
     }
 
     // 2. Try query parameter
-    let query_string = req.query_string();
-    if !query_string.is_empty() {
-        for pair in query_string.split('&') {
-            if let Some((key, value)) = pair.split_once('=') {
-                if key == "org_id" {
-                    if let Ok(uuid) = Uuid::parse_str(value) {
-                        return Some(OrganizationId(uuid));
-                    }
-                }
-            }
-        }
+    if let Some(org_id) = req.uri().query().and_then(|query| {
+        query
+            .split('&')
+            .filter_map(|pair| pair.split_once('='))
+            .filter(|(k, _)| *k == "org_id")
+            .find_map(|(_, v)| Uuid::parse_str(v).ok())
+            .map(OrganizationId)
+    }) {
+        return Some(org_id);
     }
 
     // 3. Try header
-    if let Some(header_value) = req.headers().get("X-Organization-Id") {
-        if let Ok(header_str) = header_value.to_str() {
-            if let Ok(uuid) = Uuid::parse_str(header_str) {
-                return Some(OrganizationId(uuid));
-            }
-        }
-    }
-
-    None
+    req.headers()
+        .get("X-Organization-Id")
+        .and_then(|h| h.to_str().ok())
+        .and_then(|s| Uuid::parse_str(s).ok())
+        .map(OrganizationId)
 }

@@ -20,7 +20,7 @@ pub async fn create_asset(
     let mut tx = pool.begin().await?;
 
     let asset_id = AssetId(Uuid::new_v4());
-    let manufactured_at = req.manufactured_at.unwrap_or_else(Utc::now);
+    let manufactured_at = Utc::now();
 
     // 1. Create Asset
     let mut asset = repo::create_asset(
@@ -45,7 +45,7 @@ pub async fn create_asset(
                     "url": url,
                     "filename": filename
                 }]);
-                asset.attachments = attachment;
+                asset.attachments = Some(attachment);
             }
             Err(e) => {
                 tracing::warn!("Failed to upload asset image: {}", e);
@@ -116,7 +116,7 @@ pub async fn transfer_asset(
         InventoryMovementType::Adjustment,
         from_outlet,
         Some(req.to_outlet_id),
-        req.note,
+        req.notes,
     )
     .await?;
 
@@ -127,7 +127,7 @@ pub async fn transfer_asset(
 pub async fn mark_sold(
     pool: &PgPool,
     id: AssetId,
-    req: SellAssetRequest,
+    _req: SellAssetRequest,
 ) -> Result<Asset, InventoryError> {
     let mut tx = pool.begin().await?;
 
@@ -166,7 +166,7 @@ pub async fn mark_sold(
         InventoryMovementType::Outward,
         current_asset.current_outlet_id,
         None, // To customer (external)
-        req.note,
+        None,
     )
     .await?;
 
@@ -237,10 +237,76 @@ pub async fn batch_transfer(
         entries,
         InventoryMovementType::Transfer,
         Some(req.to_outlet_id),
-        req.note,
+        req.notes,
     )
     .await?;
 
     tx.commit().await?;
     Ok(assets.len() as u64)
+}
+
+pub async fn batch_delete(
+    pool: &PgPool,
+    req: crate::inventory::models::BatchDeleteRequest,
+) -> Result<u64, InventoryError> {
+    let mut tx = pool.begin().await?;
+
+    // 1. Soft delete assets
+    let count = repo::batch_delete_assets(&mut *tx, &req.asset_ids).await?;
+
+    tx.commit().await?;
+    Ok(count)
+}
+
+pub async fn batch_create_assets(
+    pool: &PgPool,
+    req: crate::inventory::models::BatchCreateAssetsRequest,
+) -> Result<usize, InventoryError> {
+    let mut tx = pool.begin().await?;
+    let mut created_count = 0;
+    let manufactured_at = Utc::now();
+
+    for asset_req in req.assets {
+        let asset_id = AssetId(Uuid::new_v4());
+
+        let status = match asset_req.status {
+            Some(s) => serde_json::from_value::<AssetStatus>(serde_json::Value::String(s))
+                .unwrap_or(AssetStatus::InStock),
+            None => AssetStatus::InStock,
+        };
+
+        let condition = match asset_req.condition {
+            Some(s) => serde_json::from_value::<AssetCondition>(serde_json::Value::String(s))
+                .unwrap_or(AssetCondition::New),
+            None => AssetCondition::New,
+        };
+
+        // 1. Create Asset
+        repo::create_asset(
+            &mut *tx,
+            asset_id,
+            asset_req.product_id,
+            asset_req.serial_number,
+            status,
+            condition,
+            manufactured_at,
+        )
+        .await?;
+
+        // 2. Ledger Entry (Inward)
+        repo::create_ledger_entry(
+            &mut *tx,
+            asset_id,
+            InventoryMovementType::Inward,
+            None, // From nowhere (Factory/Supplier)
+            None, // To nowhere (Warehouse/Stock - implied by status/location)
+            Some("Batch registration".to_string()),
+        )
+        .await?;
+
+        created_count += 1;
+    }
+
+    tx.commit().await?;
+    Ok(created_count)
 }

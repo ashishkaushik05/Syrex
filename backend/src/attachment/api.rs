@@ -51,10 +51,15 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 /// POST /api/v1/attachments/presign
 /// Generate presigned upload URL
 async fn presign_upload(
+    pool: web::Data<PgPool>,
     minio: web::Data<MinioClient>,
     req: ValidatedJson<PresignUploadRequest>,
+    http_req: HttpRequest,
 ) -> Result<HttpResponse, AttachmentError> {
-    let response = service::create_upload_session(&minio, req.into_inner()).await?;
+    use crate::business::metadata::OrganizationId;
+    let org_id = http_req.extensions().get::<OrganizationId>().cloned();
+
+    let response = service::create_upload_session(&pool, &minio, req.into_inner(), org_id).await?;
     Ok(HttpResponse::Ok().json(response))
 }
 
@@ -67,7 +72,7 @@ async fn finalize_attachment(
 ) -> Result<HttpResponse, AttachmentError> {
     let identity = http_req
         .extensions()
-        .get::<Identity>()
+        .get::<std::sync::Arc<Identity>>()
         .cloned()
         .ok_or(AttachmentError::Unauthorized)?;
 
@@ -115,7 +120,7 @@ async fn delete_attachment(
 ) -> Result<HttpResponse, AttachmentError> {
     let identity = req
         .extensions()
-        .get::<Identity>()
+        .get::<std::sync::Arc<Identity>>()
         .cloned()
         .ok_or(AttachmentError::Unauthorized)?;
 

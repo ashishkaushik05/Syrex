@@ -51,7 +51,13 @@ impl ResponseError for AuthError {
             AuthError::Forbidden => {
                 HttpResponse::Forbidden().json(serde_json::json!({"error": "Forbidden"}))
             }
-            AuthError::DatabaseError(_) | AuthError::HashError(_) => {
+            AuthError::DatabaseError(e) => {
+                tracing::error!("Database error: {:?}", e);
+                HttpResponse::InternalServerError()
+                    .json(serde_json::json!({"error": "Internal server error"}))
+            }
+            AuthError::HashError(e) => {
+                tracing::error!("Hash error: {:?}", e);
                 HttpResponse::InternalServerError()
                     .json(serde_json::json!({"error": "Internal server error"}))
             }

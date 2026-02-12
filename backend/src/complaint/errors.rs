@@ -20,6 +20,21 @@ pub enum ComplaintError {
 
     #[error("Database error: {0}")]
     Database(#[from] sqlx::Error),
+
+    #[error("Warranty already exists")]
+    WarrantyAlreadyExists,
+
+    #[error("Warranty expired on {0}")]
+    WarrantyExpired(String),
+
+    #[error("Invalid state: {0}")]
+    InvalidState(String),
+
+    #[error("Invalid request type: {0}")]
+    InvalidRequestType(String),
+
+    #[error("Asset not eligible: {0}")]
+    AssetNotEligible(String),
 }
 
 /// Convert ComplaintError to AuthError for API layer
@@ -34,6 +49,15 @@ impl From<ComplaintError> for AuthError {
                 AuthError::InvalidInput("Asset is scrapped".to_string())
             }
             ComplaintError::Database(e) => AuthError::DatabaseError(e),
+            ComplaintError::WarrantyAlreadyExists => {
+                AuthError::InvalidInput("Warranty already exists".to_string())
+            }
+            ComplaintError::WarrantyExpired(date) => {
+                AuthError::InvalidInput(format!("Warranty expired on {}", date))
+            }
+            ComplaintError::InvalidState(msg) => AuthError::InvalidInput(msg),
+            ComplaintError::InvalidRequestType(msg) => AuthError::InvalidInput(msg),
+            ComplaintError::AssetNotEligible(msg) => AuthError::InvalidInput(msg),
         }
     }
 }

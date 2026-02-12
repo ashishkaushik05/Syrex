@@ -20,7 +20,7 @@ pub struct Organization {
 use validator::Validate;
 
 /// Create organization request
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, Serialize)]
 pub struct CreateOrgRequest {
     #[validate(length(
         min = 1,

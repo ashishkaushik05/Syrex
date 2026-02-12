@@ -22,12 +22,26 @@ pub async fn login(
     creds: ValidatedJson<LoginRequest>,
 ) -> Result<HttpResponse, actix_web::error::Error> {
     let creds = creds.into_inner();
+    tracing::debug!("Login attempt for phone: {}", creds.phone);
+
     let session = service::login(&pool, &creds.phone, &creds.password)
         .await
         .map_err(|e| match e {
-            AuthError::InvalidCredentials => error::ErrorUnauthorized(e),
-            _ => error::ErrorInternalServerError(e),
+            AuthError::InvalidCredentials => {
+                tracing::warn!("Invalid credentials for phone: {}", creds.phone);
+                error::ErrorUnauthorized(e)
+            }
+            _ => {
+                tracing::error!("Login error for phone {}: {:?}", creds.phone, e);
+                error::ErrorInternalServerError(e)
+            }
         })?;
+
+    tracing::info!(
+        "Successful login for phone: {}, session_id: {}",
+        creds.phone,
+        session.id
+    );
 
     let cookie = Cookie::build("syrex_session", session.id.to_string())
         .path("/")
@@ -39,12 +53,16 @@ pub async fn login(
 
     Ok(HttpResponse::Ok()
         .cookie(cookie)
-        .json(serde_json::json!({ "status": "ok" })))
+        .json(serde_json::json!({ "status": "ok", "token": session.id.to_string() })))
 }
 
 pub async fn logout(pool: web::Data<PgPool>, req: HttpRequest) -> Result<HttpResponse, AuthError> {
     if let Some(cookie) = req.cookie("syrex_session") {
+        tracing::debug!("Logout attempt for session: {}", cookie.value());
         service::logout(&pool, cookie.value()).await?;
+        tracing::info!("Successful logout for session: {}", cookie.value());
+    } else {
+        tracing::warn!("Logout attempt without session cookie");
     }
 
     let cookie = Cookie::build("syrex_session", "")
@@ -63,7 +81,7 @@ pub async fn get_me(
 ) -> Result<impl Responder, AuthError> {
     let identity = req
         .extensions()
-        .get::<Identity>()
+        .get::<std::sync::Arc<Identity>>()
         .cloned()
         .ok_or(AuthError::InvalidSession)?;
 
@@ -78,7 +96,7 @@ pub async fn update_me(
 ) -> Result<impl Responder, AuthError> {
     let identity = req
         .extensions()
-        .get::<Identity>()
+        .get::<std::sync::Arc<Identity>>()
         .cloned()
         .ok_or(AuthError::InvalidSession)?;
 
@@ -179,7 +197,7 @@ pub async fn list_sessions(
 ) -> Result<impl Responder, AuthError> {
     let identity = req
         .extensions()
-        .get::<Identity>()
+        .get::<std::sync::Arc<Identity>>()
         .cloned()
         .ok_or(AuthError::InvalidSession)?;
 
@@ -195,21 +213,30 @@ pub async fn revoke_session(
 ) -> Result<impl Responder, AuthError> {
     let identity = req
         .extensions()
-        .get::<Identity>()
+        .get::<std::sync::Arc<Identity>>()
         .cloned()
         .ok_or(AuthError::InvalidSession)?;
 
     let token = id.into_inner();
 
     // Verify ownership
-    if let Some((session, _)) = service::verify_session(&pool, &token).await? {
-        if session.user_id == identity.user_id {
-            service::revoke_session(&pool, &token).await?;
-            return Ok(HttpResponse::NoContent().finish());
-        }
+    if let Some((session, _)) = service::verify_session(&pool, &token).await?
+        && session.user_id == identity.user_id
+    {
+        service::revoke_session(&pool, &token).await?;
+        return Ok(HttpResponse::NoContent().finish());
     }
 
     // Check if user is admin (optional, for now strictly own sessions)
     // If not found or not owned:
+    // If not found or not owned:
     Err(AuthError::Forbidden)
+}
+
+pub async fn batch_assign(
+    pool: web::Data<PgPool>,
+    req: ValidatedJson<super::models::BatchAssignRequest>,
+) -> Result<impl Responder, AuthError> {
+    service::batch_assign_users(&pool, req.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(serde_json::json!({ "status": "success" })))
 }

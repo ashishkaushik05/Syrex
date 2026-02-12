@@ -23,7 +23,7 @@ pub async fn create_user(
     .await
     .map_err(|e| {
         if e.as_database_error()
-            .map_or(false, |db_err| db_err.is_unique_violation())
+            .is_some_and(|db_err| db_err.is_unique_violation())
         {
             AuthError::UserAlreadyExists
         } else {
@@ -107,7 +107,7 @@ pub async fn update_user_profile(
     .await
     .map_err(|e| {
         if e.as_database_error()
-            .map_or(false, |db_err| db_err.is_unique_violation())
+            .is_some_and(|db_err| db_err.is_unique_violation())
         {
             // Likely email collision
             AuthError::UserAlreadyExists
@@ -291,7 +291,7 @@ pub async fn update_user_admin(
     .await
     .map_err(|e| {
         if e.as_database_error()
-            .map_or(false, |db_err| db_err.is_unique_violation())
+            .is_some_and(|db_err| db_err.is_unique_violation())
         {
             AuthError::UserAlreadyExists
         } else {

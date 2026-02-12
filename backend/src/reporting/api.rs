@@ -43,29 +43,27 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             ),
     )
     .service(
-        web::scope("/analytics")
+        web::scope("/export")
             .service(
-                web::resource("/complaint-trend")
-                    .route(web::get().to(get_complaint_trend))
-                    .wrap(PermissionGuard::new(PermissionKey::ReportsView)),
+                web::resource("/assets")
+                    .route(web::get().to(export_assets))
+                    .wrap(PermissionGuard::new(PermissionKey::ReportsExport)),
             )
             .service(
-                web::resource("/sales-trend")
-                    .route(web::get().to(get_sales_trend))
-                    .wrap(PermissionGuard::new(PermissionKey::ReportsView)),
+                web::resource("/complaints")
+                    .route(web::get().to(export_complaints))
+                    .wrap(PermissionGuard::new(PermissionKey::ReportsExport)),
             )
             .service(
-                web::resource("/top-products")
-                    .route(web::get().to(get_top_products))
-                    .wrap(PermissionGuard::new(PermissionKey::ReportsView)),
+                web::resource("/warranties")
+                    .route(web::get().to(export_warranties))
+                    .wrap(PermissionGuard::new(PermissionKey::ReportsExport)),
+            )
+            .service(
+                web::resource("/audit")
+                    .route(web::get().to(export_audit))
+                    .wrap(PermissionGuard::new(PermissionKey::ReportsExport)),
             ),
-    )
-    .service(
-        web::scope("/export").service(
-            web::resource("/assets")
-                .route(web::get().to(export_assets))
-                .wrap(PermissionGuard::new(PermissionKey::ReportsExport)),
-        ),
     );
 }
 
@@ -75,7 +73,7 @@ async fn inventory_stock(
     pool: web::Data<PgPool>,
     query: ValidatedQuery<InventoryStockQuery>,
 ) -> Result<HttpResponse, ReportError> {
-    let limit = query.0.limit.unwrap_or(50).max(1).min(100);
+    let limit = query.0.limit.unwrap_or(50).clamp(1, 100);
     let offset = query.0.offset.unwrap_or(0).max(0);
 
     let (items, total) = service::get_inventory_stock(&pool, query.0.org_id, limit, offset).await?;
@@ -108,7 +106,7 @@ async fn complaint_list(
     pool: web::Data<PgPool>,
     query: ValidatedQuery<ComplaintListQuery>,
 ) -> Result<HttpResponse, ReportError> {
-    let limit = query.0.limit.unwrap_or(50).max(1).min(100);
+    let limit = query.0.limit.unwrap_or(50).clamp(1, 100);
     let offset = query.0.offset.unwrap_or(0).max(0);
 
     let (items, total) =
@@ -157,31 +155,6 @@ async fn dashboard_stats(
     Ok(HttpResponse::Ok().json(stats))
 }
 
-async fn get_complaint_trend(
-    pool: web::Data<PgPool>,
-    query: ValidatedQuery<ReportQuery>,
-) -> Result<HttpResponse, ReportError> {
-    let result = service::get_complaint_trend(&pool, query.0.org_id).await?;
-    Ok(HttpResponse::Ok().json(result))
-}
-
-async fn get_sales_trend(
-    pool: web::Data<PgPool>,
-    query: ValidatedQuery<ReportQuery>,
-) -> Result<HttpResponse, ReportError> {
-    let result = service::get_sales_trend(&pool, query.0.org_id).await?;
-    Ok(HttpResponse::Ok().json(result))
-}
-
-async fn get_top_products(
-    pool: web::Data<PgPool>,
-    query: ValidatedQuery<AnalyticsQuery>,
-) -> Result<HttpResponse, ReportError> {
-    let limit = query.0.limit.unwrap_or(5);
-    let result = service::get_top_products(&pool, query.0.org_id, limit).await?;
-    Ok(HttpResponse::Ok().json(result))
-}
-
 async fn export_assets(
     pool: web::Data<PgPool>,
     query: ValidatedQuery<ReportQuery>,
@@ -210,6 +183,95 @@ async fn export_assets(
         .insert_header((
             "Content-Disposition",
             "attachment; filename=\"assets_export.csv\"",
+        ))
+        .body(csv))
+}
+
+async fn export_complaints(
+    pool: web::Data<PgPool>,
+    query: ValidatedQuery<ReportQuery>,
+) -> Result<HttpResponse, ReportError> {
+    let rows = service::export_complaints(&pool, query.0.org_id).await?;
+
+    let mut csv =
+        String::from("id,title,status,customer_phone,asset_serial_number,outlet_name,created_at\n");
+    for row in rows {
+        csv.push_str(&format!(
+            "{},{},{},{},{},{},{}\n",
+            row.id,
+            row.description.replace(',', " "), // Basic escaping
+            row.status,
+            row.customer_phone,
+            row.asset_serial_number.unwrap_or_default(),
+            row.outlet_name.unwrap_or_default().replace(',', " "),
+            row.created_at
+        ));
+    }
+
+    Ok(HttpResponse::Ok()
+        .content_type("text/csv")
+        .insert_header((
+            "Content-Disposition",
+            "attachment; filename=\"complaints_export.csv\"",
+        ))
+        .body(csv))
+}
+
+async fn export_warranties(
+    pool: web::Data<PgPool>,
+    query: ValidatedQuery<ReportQuery>,
+) -> Result<HttpResponse, ReportError> {
+    let rows = service::export_warranties(&pool, query.0.org_id).await?;
+
+    let mut csv = String::from(
+        "id,warranty_ref_no,status,customer_phone,asset_serial_number,outlet_name,created_at\n",
+    );
+    for row in rows {
+        csv.push_str(&format!(
+            "{},{},{},{},{},{},{}\n",
+            row.id,
+            row.warranty_ref_no.unwrap_or_default(),
+            row.status,
+            row.customer_phone.unwrap_or_default(),
+            row.asset_serial_number,
+            row.outlet_name.unwrap_or_default().replace(',', " "),
+            row.created_at
+        ));
+    }
+
+    Ok(HttpResponse::Ok()
+        .content_type("text/csv")
+        .insert_header((
+            "Content-Disposition",
+            "attachment; filename=\"warranties_export.csv\"",
+        ))
+        .body(csv))
+}
+
+async fn export_audit(
+    pool: web::Data<PgPool>,
+    query: ValidatedQuery<ReportQuery>,
+) -> Result<HttpResponse, ReportError> {
+    let rows = service::export_audit(&pool, query.0.org_id).await?;
+
+    let mut csv = String::from("id,action,entity_type,entity_id,actor_id,created_at\n");
+    for row in rows {
+        csv.push_str(&format!(
+            "{},{},{},{},{},{}\n",
+            row.id,
+            row.action.replace(',', " "),
+            row.entity_type,
+            row.entity_id,
+            row.actor_id,
+            row.created_at
+        ));
+    }
+
+    Ok(HttpResponse::Ok()
+        .content_type("text/csv")
+        .insert_header((
+            "Content-Disposition",
+            "attachment; filename=\"audit_export.csv\"",
         ))
         .body(csv))
 }
