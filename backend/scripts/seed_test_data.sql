@@ -120,3 +120,6 @@ BEGIN
     RAISE NOTICE '   Staff:    919876543212 / password123';
     RAISE NOTICE '========================================';
 END $$;
+
+-- Fix to align workflow permissions with IAM system (until granular permissions are added)
+UPDATE workflow_transitions SET permission_key = 'warranty:write' WHERE permission_key LIKE 'warranty.%';

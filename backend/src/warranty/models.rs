@@ -25,7 +25,7 @@ pub struct Warranty {
 
 use validator::Validate;
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, Serialize)]
 pub struct CreateWarrantyRequest {
     pub asset_id: AssetId,
     pub outlet_id: OutletId,
@@ -34,6 +34,10 @@ pub struct CreateWarrantyRequest {
     #[validate(length(min = 10, max = 15))]
     pub customer_phone: String,
     pub purchase_date: NaiveDate,
+    pub complaint_id: Option<ComplaintId>,
+    pub warranty_expiry: Option<NaiveDate>,
+    #[validate(length(max = 1000))]
+    pub notes: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Validate)]
@@ -53,4 +57,29 @@ pub struct ListWarrantiesQuery {
     pub asset_id: Option<AssetId>,
     #[validate(length(max = 100))]
     pub search: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct UpdateTestReportRequest {
+    pub test_report: serde_json::Value,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct ExecuteReplacementRequest {
+    pub replacement_asset_id: AssetId,
+    #[validate(length(min = 5, max = 255))]
+    pub replacement_reason: String,
+    #[validate(length(max = 1000))]
+    pub notes: Option<String>,
+    pub org_id: Option<uuid::Uuid>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ExecuteReplacementResponse {
+    pub warranty_id: WarrantyId,
+    pub old_asset_id: AssetId,
+    pub new_asset_id: AssetId,
+    pub workflow_state: String,
+    pub inventory_movement_id: uuid::Uuid,
+    pub message: String,
 }

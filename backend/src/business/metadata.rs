@@ -289,6 +289,7 @@ pub enum AssetCondition {
     Used,
     Damaged,
     Repaired,
+    Scrapped,
 }
 impl_sqlx_enum_as_text!(AssetCondition);
 

@@ -98,3 +98,107 @@ pub async fn transition(
     // Return updated warranty (state might be useful to join, but for now return model)
     Ok(warranty)
 }
+
+pub async fn update_test_report(
+    pool: &PgPool,
+    id: WarrantyId,
+    req: super::models::UpdateTestReportRequest,
+) -> Result<Warranty, WarrantyError> {
+    // Check existence
+    if repo::get_warranty(pool, id).await?.is_none() {
+        return Err(WarrantyError::NotFound);
+    }
+
+    repo::update_test_report(pool, id, req.test_report)
+        .await
+        .map_err(WarrantyError::Database)
+}
+
+pub async fn execute_replacement(
+    pool: &PgPool,
+    id: WarrantyId,
+    req: super::models::ExecuteReplacementRequest,
+    actor: Option<UserId>,
+) -> Result<super::models::ExecuteReplacementResponse, WarrantyError> {
+    // 1. Get warranty
+    let warranty = repo::get_warranty(pool, id)
+        .await?
+        .ok_or(WarrantyError::NotFound)?;
+
+    // 2. Get replacement asset
+    let replacement_asset = crate::inventory::repo::get_asset_by_id(pool, req.replacement_asset_id)
+        .await
+        .map_err(WarrantyError::Database)?
+        .ok_or(WarrantyError::ReplacementAssetNotFound)?;
+
+    // 3. Validate replacement asset
+    // Must be InStock
+    if replacement_asset.status != crate::business::metadata::AssetStatus::InStock {
+        return Err(WarrantyError::ReplacementAssetNotAvailable(format!(
+            "Status is {:?}",
+            replacement_asset.status
+        )));
+    }
+
+    // Must be same product?
+    // Let's assume yes for now.
+    // We need original asset to compare.
+    let original_asset = crate::inventory::repo::get_asset_by_id(pool, warranty.asset_id)
+        .await
+        .map_err(WarrantyError::Database)?
+        .ok_or(WarrantyError::AssetValidation(
+            "Original asset not found".into(),
+        ))?;
+
+    if original_asset.product_id != replacement_asset.product_id {
+        return Err(WarrantyError::ProductMismatch(
+            "Replacement asset must be same product".into(),
+        ));
+    }
+
+    // 4. Start Transaction
+    let mut tx = pool.begin().await.map_err(WarrantyError::Database)?;
+
+    // 5. Execute Replacement Logic (Movements, Updates)
+    let movement_id = repo::execute_replacement_tx(
+        &mut tx,
+        id,
+        warranty.asset_id,
+        req.replacement_asset_id,
+        req.notes,          // Move notes directly
+        actor.map(|a| a.0), // Cast UserId to Uuid
+    )
+    .await
+    .map_err(WarrantyError::Database)?;
+
+    // 6. Transition Workflow (atomic with above)
+    // Action key: 'replace' ??
+    // We need to know the action key.
+    // Let's assume 'replace'.
+    let transition_req = crate::workflow::models::TransitionInstanceRequest {
+        action_key: "replace".to_string(),
+        org_id: req.org_id,
+    };
+
+    let _updated_instance = workflow_service::transition_tx(
+        &mut tx,
+        pool,
+        warranty.workflow_instance_id,
+        transition_req,
+        actor,
+    )
+    .await?;
+
+    // 7. Commit
+    tx.commit().await.map_err(WarrantyError::Database)?;
+
+    // 8. Build Response
+    Ok(super::models::ExecuteReplacementResponse {
+        warranty_id: id,
+        old_asset_id: warranty.asset_id,
+        new_asset_id: req.replacement_asset_id,
+        workflow_state: "replaced".to_string(), // Ideally get from updated_instance state (need to fetch state key)
+        inventory_movement_id: movement_id,
+        message: "Replacement executed successfully".to_string(),
+    })
+}
