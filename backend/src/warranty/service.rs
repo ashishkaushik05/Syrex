@@ -163,6 +163,7 @@ pub async fn execute_replacement(
     let movement_id = repo::execute_replacement_tx(
         &mut tx,
         id,
+        warranty.complaint_id,
         warranty.asset_id,
         req.replacement_asset_id,
         req.notes,          // Move notes directly

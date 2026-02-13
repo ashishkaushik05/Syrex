@@ -61,11 +61,19 @@ pub async fn update_test_report(
 pub async fn execute_replacement_tx(
     tx: &mut Transaction<'_, Postgres>,
     warranty_id: WarrantyId,
+    complaint_id: Option<crate::business::metadata::ComplaintId>,
     old_asset_id: crate::business::metadata::AssetId,
     new_asset_id: crate::business::metadata::AssetId,
     notes: Option<String>,
     _created_by: Option<uuid::Uuid>,
 ) -> Result<uuid::Uuid, sqlx::Error> {
+    tracing::info!(
+        "Executing replacement: warranty_id={:?}, complaint_id={:?}, old_asset={:?}, new_asset={:?}",
+        warranty_id,
+        complaint_id,
+        old_asset_id,
+        new_asset_id
+    );
     // 1. Update old asset to scrapped
     sqlx::query!(
         "UPDATE assets SET status = 'scrapped', condition = 'scrapped', updated_at = NOW() WHERE id = $1",
@@ -81,6 +89,16 @@ pub async fn execute_replacement_tx(
     )
     .execute(&mut **tx)
     .await?;
+
+    // 3. Update complaint status if exists
+    if let Some(cid) = complaint_id {
+        sqlx::query!(
+            "UPDATE complaints SET status = 'resolved', updated_at = NOW() WHERE id = $1",
+            cid.0
+        )
+        .execute(&mut **tx)
+        .await?;
+    }
 
     // 3. Create inventory movement
     let movement_id = uuid::Uuid::new_v4();

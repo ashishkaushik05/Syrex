@@ -97,7 +97,7 @@ pub async fn assign_engineer(
 
     // Validate state transition
     match complaint.status {
-        ComplaintStatus::Open | ComplaintStatus::Investigating => {
+        ComplaintStatus::Open | ComplaintStatus::Investigating | ComplaintStatus::Assigned => {
             // Valid states for assignment
         }
         _ => {
