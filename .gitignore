@@ -5,3 +5,4 @@
 
 # SQLx query cache
 /backend/.sqlx/
+/backend/scripts/node_modules
