@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/hooks/use-auth"
 import { LogOut, User as UserIcon, Settings, ChevronsUpDown } from "lucide-react"
 import { SidebarMenuButton } from "@/components/ui/sidebar"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 export function UserNav() {
     const { user, logout } = useAuth()
@@ -66,6 +67,15 @@ export function UserNav() {
                         Settings
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                        <p className="text-xs leading-none text-muted-foreground">Theme</p>
+                        <div className="flex items-center gap-2 pt-1">
+                            <ThemeToggle />
+                        </div>
+                    </div>
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive">
                     <LogOut className="mr-2 h-4 w-4" />

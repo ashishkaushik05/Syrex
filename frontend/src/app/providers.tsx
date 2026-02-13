@@ -18,12 +18,16 @@ interface ProvidersProps {
     children: React.ReactNode
 }
 
+import { ThemeProvider } from '@/components/theme-provider'
+
 export function Providers({ children }: ProvidersProps) {
     return (
         <QueryClientProvider client={queryClient}>
-            {children}
-            <ReactQueryDevtools initialIsOpen={false} />
-            <Toaster richColors position="top-center" closeButton />
+            <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+                {children}
+                {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+                <Toaster richColors position="top-center" closeButton />
+            </ThemeProvider>
         </QueryClientProvider>
     )
 }
