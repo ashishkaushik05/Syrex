@@ -262,19 +262,4 @@ The following `PermissionKey` values are used across the system:
 - **Attachment**: `attachment:read`, `attachment:write`, `attachment:delete`
 - **Reports**: `reports:view`, `reports:export`
 
-## 5. Errors
-Standard error format:
-```json
-{
-  "error": "Short error code or description",
-  "message": "Detailed error message"
-}
-```
-Common Status Codes:
-- `200/201`: Success
-- `400`: Bad Request (Validation failed)
-- `401`: Unauthorized (Missing or invalid session/token)
-- `403`: Forbidden (Missing required permission)
-- `404`: Not Found
-- `422`: Unprocessable Entity
-- `500`: Internal Server Error
+
