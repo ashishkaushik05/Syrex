@@ -30,6 +30,7 @@ pub async fn create_asset(
         req.serial_number.clone(),
         AssetStatus::InStock, // Default status
         AssetCondition::New,  // Default condition
+        req.current_outlet_id,
         manufactured_at,
     )
     .await?;
@@ -59,8 +60,8 @@ pub async fn create_asset(
         &mut *tx,
         asset_id,
         InventoryMovementType::Inward,
-        None, // From nowhere (Factory)
-        None, // To nowhere (Warehouse/Stock)
+        None,                  // From nowhere (Factory)
+        req.current_outlet_id, // To outlet (or Warehouse)
         Some("Initial registration".to_string()),
     )
     .await?;
@@ -289,6 +290,7 @@ pub async fn batch_create_assets(
             asset_req.serial_number,
             status,
             condition,
+            req.outlet_id,
             manufactured_at,
         )
         .await?;
@@ -298,8 +300,8 @@ pub async fn batch_create_assets(
             &mut *tx,
             asset_id,
             InventoryMovementType::Inward,
-            None, // From nowhere (Factory/Supplier)
-            None, // To nowhere (Warehouse/Stock - implied by status/location)
+            None,          // From nowhere (Factory/Supplier)
+            req.outlet_id, // To outlet (or Warehouse)
             Some("Batch registration".to_string()),
         )
         .await?;

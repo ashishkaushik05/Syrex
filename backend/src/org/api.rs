@@ -1,22 +1,54 @@
 use super::models::{CreateOrgRequest, ListOrgsFilters, UpdateOrgRequest};
 use super::service;
 use crate::auth::errors::AuthError;
-use crate::business::metadata::OrganizationId;
+use crate::auth::helpers::get_identity;
+use crate::business::metadata::{OrganizationId, UserId};
 use crate::common::models::{PaginatedResponse, PaginationParams}; // Added imports
 use crate::common::validation::{ValidatedJson, ValidatedQuery};
-use actix_web::{HttpResponse, Responder, web};
+use crate::iam::models::PermissionKey;
+use actix_web::{HttpRequest, HttpResponse, Responder, web};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 /// Purpose: Create a new organization
 /// Inputs: pool, request body
 /// Output: HTTP 201 with created organization
-/// Errors: 400 Bad Request, 500 Internal Server Error
+/// Errors: 400 Bad Request, 403 Forbidden, 500 Internal Server Error
 pub async fn create_org(
     pool: web::Data<PgPool>,
     req: ValidatedJson<CreateOrgRequest>,
+    http_req: HttpRequest,
 ) -> Result<impl Responder, AuthError> {
-    let org = service::create_org(&pool, req.into_inner())
+    tracing::debug!("api::create_org handler called");
+    let identity = get_identity(&http_req)?;
+    let req_inner = req.into_inner();
+
+    // Permission check: Creating an organization requires org:manage permission
+    // For root companies (no parent), check if user has org:manage in ANY of their orgs
+    // EXCEPTION: Allow creating first root company if user has no orgs yet (bootstrap)
+    // For child orgs, check if user has org:manage in the parent org
+    if req_inner.parent_id.is_none() {
+        // Creating root company
+        // Allow if: user has no orgs (bootstrap) OR user has org:manage in any org
+        if !identity.orgs.is_empty() {
+            let has_admin_permission = identity.orgs.iter().any(|org_uuid| {
+                identity.has_permission(OrganizationId(*org_uuid), PermissionKey::OrgManage)
+            });
+
+            if !has_admin_permission {
+                return Err(AuthError::Forbidden);
+            }
+        }
+        // If user has no orgs, allow root creation (bootstrap scenario)
+    } else {
+        // Creating child org - check permission in parent org
+        let parent_id = req_inner.parent_id.unwrap();
+        if !identity.has_permission(parent_id, PermissionKey::OrgManage) {
+            return Err(AuthError::Forbidden);
+        }
+    }
+
+    let org = service::create_org(&pool, UserId(identity.user_id), req_inner)
         .await
         .map_err(|e| -> AuthError { e.into() })?;
 
@@ -74,6 +106,7 @@ pub async fn list_orgs(
         filters.parent_id,
         filters.search.clone(),
         filters.include_deleted,
+        filters.status,
         Some(limit),
         Some(offset),
     )
@@ -234,9 +267,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                             .wrap(PermissionGuard::new(PermissionKey::OrgView)),
                     )
                     .route(
-                        web::post()
-                            .to(create_org)
-                            .wrap(PermissionGuard::new(PermissionKey::OrgManage)),
+                        // Permission check moved to handler or allowed for root creation
+                        web::post().to(create_org),
                     ),
             )
             .service(

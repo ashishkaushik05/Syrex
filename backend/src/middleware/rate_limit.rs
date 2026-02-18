@@ -138,8 +138,13 @@ where
             // Note: This optimization assumes Identity is available in extensions
             if let Some(identity) = req.extensions().get::<crate::auth::models::Identity>() {
                 // Use IamManage (Admin) or just check if they have 'manage' rights
-                // For now, we grant 5x limit to anyone with IamManage
-                if identity.has_permission(crate::iam::models::PermissionKey::IamManage) {
+                // For now, we grant 5x limit to anyone with IamManage in ANY organization
+                let is_admin = identity
+                    .permissions
+                    .values()
+                    .any(|perms| perms.contains(&crate::iam::models::PermissionKey::IamManage));
+
+                if is_admin {
                     self.authenticated_limit * 5.0
                 } else {
                     self.authenticated_limit

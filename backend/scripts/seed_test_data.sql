@@ -46,7 +46,7 @@ INSERT INTO outlets (id, name, outlet_type, phone, org_id, address, city, state,
 
 -- Seed Test Products
 INSERT INTO products (id, name, category, brand_name, description, base_price, warranty_months, created_at) VALUES
-('30000000-0000-0000-0000-000000000001', 'Test Tubular Battery', 'tubular_battery', 'TestBrand', '150Ah tubular battery for testing', 12000.00, 24, NOW()),
+('30000000-0000-0000-0000-000000000001', 'Test Tubular Battery', 'tall_tubular_battery', 'TestBrand', '150Ah tubular battery for testing', 12000.00, 24, NOW()),
 ('30000000-0000-0000-0000-000000000002', 'Test Automotive Battery', 'automotive_battery', 'TestBrand', '12V automotive battery for testing', 5000.00, 12, NOW()),
 ('30000000-0000-0000-0000-000000000003', 'Test Solar Battery', 'solar_battery', 'TestBrand', '200Ah solar battery for testing', 18000.00, 36, NOW()),
 ('30000000-0000-0000-0000-000000000004', 'Test Inverter Battery', 'inverter_battery', 'TestBrand', '150Ah inverter battery for testing', 10000.00, 24, NOW()),

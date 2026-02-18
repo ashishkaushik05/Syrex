@@ -17,6 +17,15 @@ pub async fn create_outlet(pool: &PgPool, req: CreateOutletRequest) -> Result<Ou
         ));
     }
 
+    if let Some(org_id) = req.org_id {
+        if repo::check_outlet_name_exists(pool, org_id, &req.name).await? {
+            return Err(OutletError::InvalidData(format!(
+                "Outlet with name '{}' already exists in this organization",
+                req.name
+            )));
+        }
+    }
+
     let id = OutletId(Uuid::new_v4());
     Ok(repo::create_outlet(pool, id, req).await?)
 }
@@ -57,6 +66,23 @@ pub async fn update_outlet(
         return Err(OutletError::InvalidData(
             "Phone cannot be empty".to_string(),
         ));
+    }
+
+    // Check for duplicates if name is being updated
+    if let Some(name) = &req.name {
+        // We need to fetch the current outlet to get the org_id
+        let current_outlet = repo::get_outlet(pool, id)
+            .await?
+            .ok_or(OutletError::NotFound)?;
+
+        if let Some(org_id) = current_outlet.org_id {
+            if repo::check_outlet_name_exists_exclude_id(pool, org_id, name, id).await? {
+                return Err(OutletError::InvalidData(format!(
+                    "Outlet with name '{}' already exists in this organization",
+                    name
+                )));
+            }
+        }
     }
 
     Ok(repo::update_outlet(pool, id, req).await?)

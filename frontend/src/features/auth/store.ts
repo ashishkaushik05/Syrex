@@ -1,17 +1,18 @@
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { User, Organization, Session, LoginPayload } from './types'
-import { authApi } from './api'
+import { auth } from '@/api/sdk/auth'
 import { toast } from 'sonner'
+import { AuthMeResponse } from '@/api/types'
 
 interface AuthState {
   user: User | null
   sessions: Session[]
   organizations: Organization[]
   activeOrgId: string | null
-  
+
   status: 'idle' | 'loading' | 'authenticated' | 'unauthenticated'
-  
+
   login: (payload: LoginPayload) => Promise<void>
   logout: () => Promise<void>
   checkAuth: () => Promise<void>
@@ -31,32 +32,20 @@ export const useAuthStore = create<AuthState>()(
         login: async (payload) => {
           set({ status: 'loading' })
           try {
-            const response = await authApi.login(payload)
-            const data = response.data
-            
-            // Assuming the backend returns the same structure on login as /me
-            // If not, we might need a separate call to /me or adjust types.
-            // Based on standard practices, login usually returns tokens or user data.
-            // If login only sets cookie, we should call checkAuth immediately after.
-            
-            // For now, let's assume we need to fetch /me after login if response is empty/basic
-            // But spec says /me returns the bootstrap data. 
-            // Let's assume login returns similar data or we chain getMe.
-            // If login returns { success: true }, we must call getMe.
-            
-            // Let's try to interpret the response. If it has user, use it.
-            if (data.user) {
-               set({
-                user: data.user,
-                sessions: data.sessions || [],
-                organizations: data.organizations || [],
-                activeOrgId: data.active_org_id || (data.organizations?.[0]?.id ?? null),
-                status: 'authenticated',
-              })
-            } else {
-                // Determine if we need to call checkAuth
-                 await get().checkAuth()
-            }
+            // 1. Login to get session cookie/token
+            await auth.login(payload)
+
+            // 2. Fetch user profile and context
+            const data: AuthMeResponse = await auth.getMe()
+
+            set({
+              user: data.user,
+              sessions: [], // Backend AuthMeResponse doesn't include sessions currently
+              organizations: data.organizations,
+              // Default to first org if available
+              activeOrgId: data.organizations?.[0]?.id ?? null,
+              status: 'authenticated',
+            })
             toast.success('Welcome back!')
           } catch (error) {
             set({ status: 'unauthenticated', user: null })
@@ -67,7 +56,7 @@ export const useAuthStore = create<AuthState>()(
 
         logout: async () => {
           try {
-            await authApi.logout()
+            await auth.logout()
           } catch (error) {
             console.error('Logout failed', error)
           } finally {
@@ -78,46 +67,39 @@ export const useAuthStore = create<AuthState>()(
               activeOrgId: null,
               status: 'unauthenticated',
             })
-            // Clear any local storage if needed (though we use cookies)
           }
         },
 
         checkAuth: async () => {
           set({ status: 'loading' })
           try {
-            const response = await authApi.getMe()
-            const data = response.data
+            const data: AuthMeResponse = await auth.getMe()
             set({
               user: data.user,
-              sessions: data.sessions,
+              sessions: [],
               organizations: data.organizations,
-              activeOrgId: data.active_org_id || (data.organizations?.[0]?.id ?? null),
+              // Keep existing activeOrgId if valid, otherwise default
+              activeOrgId: get().activeOrgId || (data.organizations?.[0]?.id ?? null),
               status: 'authenticated',
             })
           } catch (error) {
             set({ status: 'unauthenticated', user: null })
-            // Don't throw here, just set unauthenticated. 
-            // Guards will handle redirection.
           }
         },
-        
+
         setActiveOrg: (orgId) => {
-            set({ activeOrgId: orgId })
-        }
+          set({ activeOrgId: orgId })
+        },
       }),
       {
-        name: 'syrex-auth-storage',
-        partialize: (state) => ({ 
-            activeOrgId: state.activeOrgId,
-            // We can resolve user from cookie/checkAuth, but caching activeOrg is nice.
-            // Maybe don't persist user to ensure fresh data on reload?
-            // Actually, for "offline" feel or instant load, persisting user is okay 
-            // as long as we validate in background.
-            // Let's persist basic user info for UI optimism.
-            user: state.user,
-            organizations: state.organizations
+        name: 'syrex-store-auth', // Renamed to slightly different key to force refresh if needed, or keep same? Kept similar but clearer
+        partialize: (state) => ({
+          user: state.user,
+          organizations: state.organizations,
+          activeOrgId: state.activeOrgId,
+          sessions: state.sessions,
         }),
-      }
-    )
-  )
+      },
+    ),
+  ),
 )

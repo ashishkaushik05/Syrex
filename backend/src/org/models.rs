@@ -1,4 +1,5 @@
-use crate::business::metadata::{OrganizationId, OrganizationType};
+use crate::auth::models::UserProfile;
+use crate::business::metadata::{OrganizationId, OrganizationStatus, OrganizationType, UserId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -12,6 +13,8 @@ pub struct Organization {
     #[serde(rename = "type")]
     pub org_type: OrganizationType,
     pub parent_id: Option<OrganizationId>,
+    pub manager_id: Option<UserId>,
+    pub status: OrganizationStatus,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
@@ -31,6 +34,9 @@ pub struct CreateOrgRequest {
     #[serde(rename = "type")]
     pub org_type: OrganizationType,
     pub parent_id: Option<OrganizationId>,
+    pub manager_id: Option<UserId>,
+    #[serde(default)]
+    pub status: OrganizationStatus,
 }
 
 /// Update organization request
@@ -39,6 +45,8 @@ pub struct UpdateOrgRequest {
     #[validate(length(min = 1, max = 100))]
     pub name: Option<String>,
     pub parent_id: Option<OrganizationId>,
+    pub manager_id: Option<UserId>,
+    pub status: Option<OrganizationStatus>,
 }
 
 /// User-organization assignment
@@ -55,5 +63,14 @@ pub struct ListOrgsFilters {
     pub parent_id: Option<OrganizationId>,
     #[validate(length(max = 50))]
     pub search: Option<String>,
+    pub status: Option<OrganizationStatus>,
     pub include_deleted: Option<bool>,
+}
+
+/// Organization hierarchy node with manager details
+#[derive(Debug, Serialize)]
+pub struct OrgHierarchyNode {
+    #[serde(flatten)]
+    pub org: Organization,
+    pub manager: Option<UserProfile>,
 }

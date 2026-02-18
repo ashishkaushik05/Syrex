@@ -32,6 +32,7 @@ pub async fn create_asset(
 ) -> Result<impl Responder, AuthError> {
     let mut product_id: Option<ProductId> = None;
     let mut serial_number: Option<String> = None;
+    let mut current_outlet_id: Option<crate::business::metadata::OutletId> = None;
     let mut image_data: Option<(Vec<u8>, String)> = None;
 
     // Parse multipart form data
@@ -69,6 +70,23 @@ pub async fn create_asset(
                     AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
                 })?);
             }
+            "current_outlet_id" => {
+                let mut bytes = Vec::new();
+                while let Some(chunk) = field.next().await {
+                    let data = chunk.map_err(|e| {
+                        AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                    })?;
+                    bytes.extend_from_slice(&data);
+                }
+                let id_str = String::from_utf8(bytes).map_err(|e| {
+                    AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                })?;
+                current_outlet_id = Some(crate::business::metadata::OutletId(
+                    uuid::Uuid::parse_str(&id_str).map_err(|e| {
+                        AuthError::DatabaseError(sqlx::Error::Decode(e.to_string().into()))
+                    })?,
+                ));
+            }
             "image" => {
                 let filename = content_disposition
                     .get_filename()
@@ -97,6 +115,7 @@ pub async fn create_asset(
     let req = CreateAssetRequest {
         product_id,
         serial_number,
+        current_outlet_id,
         manufactured_at: None,
     };
 

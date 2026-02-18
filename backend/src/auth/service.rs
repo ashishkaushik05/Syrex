@@ -45,10 +45,21 @@ pub async fn register_user(pool: &PgPool, new_user: NewUser) -> Result<User, Aut
     repo::create_user(pool, &new_user.phone, &password_hash).await
 }
 
-pub async fn login(pool: &PgPool, phone: &str, password: &str) -> Result<Session, AuthError> {
-    let (user, stored_hash) = repo::get_user_by_phone(pool, phone)
-        .await?
-        .ok_or(AuthError::InvalidCredentials)?;
+pub async fn login(
+    pool: &PgPool,
+    phone: Option<String>,
+    email: Option<String>,
+    password: &str,
+) -> Result<Session, AuthError> {
+    let user_result = if let Some(p) = phone {
+        repo::get_user_by_phone(pool, &p).await?
+    } else if let Some(e) = email {
+        repo::get_user_by_email(pool, &e).await?
+    } else {
+        return Err(AuthError::InvalidCredentials);
+    };
+
+    let (user, stored_hash) = user_result.ok_or(AuthError::InvalidCredentials)?;
 
     if !verify_password(password, stored_hash.expose_secret()) {
         return Err(AuthError::InvalidCredentials);
@@ -161,7 +172,7 @@ pub async fn get_full_profile(pool: &PgPool, user_id: Uuid) -> Result<AuthMeResp
 
     Ok(AuthMeResponse {
         user: user_profile,
-        orgs: user_org_summaries,
+        organizations: user_org_summaries,
     })
 }
 

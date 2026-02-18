@@ -32,7 +32,7 @@ async fn test_session_lifecycles() {
         .expect("Failed to register");
 
     // 2. Login 1
-    let s1 = service::login(&pool, &phone, password)
+    let s1 = service::login(&pool, Some(phone.clone()), None, password)
         .await
         .expect("Login 1 failed");
     let sessions = service::list_sessions(&pool, user.id)
@@ -43,7 +43,7 @@ async fn test_session_lifecycles() {
     // 3. Login 4 more times (Total 5)
     for i in 2..=5 {
         tokio::time::sleep(tokio::time::Duration::from_millis(10)).await; // Ensure distinct timestamps
-        service::login(&pool, &phone, password)
+        service::login(&pool, Some(phone.clone()), None, password)
             .await
             .unwrap_or_else(|_| panic!("Login {} failed", i));
     }
@@ -54,7 +54,7 @@ async fn test_session_lifecycles() {
 
     // 4. Login 6th time (Should prune oldest - s1)
     tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
-    let s6 = service::login(&pool, &phone, password)
+    let s6 = service::login(&pool, Some(phone.clone()), None, password)
         .await
         .expect("Login 6 failed");
 

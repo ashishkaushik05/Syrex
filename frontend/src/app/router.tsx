@@ -13,70 +13,89 @@ import NotFoundPage from '@/pages/error/not-found'
 import OrgListPage from '@/pages/org/org-list-page'
 import OrgCreatePage from '@/pages/org/org-create-page'
 import OrgDetailsPage from '@/pages/org/org-details-page'
+import HierarchyPage from '@/pages/hierarchy/HierarchyPage'
 import { PermissionGuard } from '@/components/auth/permission-guard'
 import { PERMISSIONS } from '@/features/auth/permissions'
+import { catalogRoutes } from './routes/catalog.routes'
+import { inventoryRoutes } from './routes/inventory.routes'
+import { outletRoutes } from './routes/outlets.routes'
+import { complaintRoutes } from './routes/complaints.routes'
+import { settingsRoutes } from './routes/settings.routes'
 
 export const router = createBrowserRouter([
-    {
-        path: '/',
-        errorElement: <GlobalError />,
-        element: (
-            <AuthGuard>
-                <DashboardLayout />
-            </AuthGuard>
-        ),
+  {
+    path: '/',
+    errorElement: <GlobalError />,
+    element: (
+      <AuthGuard>
+        <DashboardLayout />
+      </AuthGuard>
+    ),
+    children: [
+      {
+        errorElement: <DashboardError />,
         children: [
-            {
-                errorElement: <DashboardError />,
-                children: [
-                    {
-                        index: true,
-                        element: <DashboardPage />,
-                    },
-                    {
-                        path: 'org',
-                        element: (
-                            <PermissionGuard permissions={[PERMISSIONS.ORG.VIEW]}>
-                                <OrgListPage />
-                            </PermissionGuard>
-                        ),
-                    },
-                    {
-                        path: 'org/new',
-                        element: (
-                            <PermissionGuard permissions={[PERMISSIONS.ORG.MANAGE]}>
-                                <OrgCreatePage />
-                            </PermissionGuard>
-                        ),
-                    },
-                    {
-                        path: 'org/:id',
-                        element: (
-                            <PermissionGuard permissions={[PERMISSIONS.ORG.VIEW]}>
-                                <OrgDetailsPage />
-                            </PermissionGuard>
-                        ),
-                    },
-                    // Other dashboard routes will go here
-                ]
-            }
+          {
+            index: true,
+            element: <DashboardPage />,
+          },
+          {
+            path: 'org',
+            element: (
+              <PermissionGuard permissions={[PERMISSIONS.ORG.VIEW]}>
+                <OrgListPage />
+              </PermissionGuard>
+            ),
+          },
+          {
+            path: 'org/new',
+            element: (
+              <PermissionGuard permissions={[PERMISSIONS.ORG.MANAGE]}>
+                <OrgCreatePage />
+              </PermissionGuard>
+            ),
+          },
+          {
+            path: 'org/:id',
+            element: (
+              <PermissionGuard permissions={[PERMISSIONS.ORG.VIEW]}>
+                <OrgDetailsPage />
+              </PermissionGuard>
+            ),
+          },
+          {
+            path: 'hierarchy',
+            element: (
+              <PermissionGuard permissions={[PERMISSIONS.ORG.VIEW]}>
+                <HierarchyPage />
+              </PermissionGuard>
+            ),
+          },
+          ...catalogRoutes,
+          ...inventoryRoutes,
+          ...outletRoutes,
+          ...complaintRoutes,
+          ...settingsRoutes,
+          // Other dashboard routes will go here
         ],
-    },
-    {
-        path: '/login',
-        errorElement: <AuthError />,
-        element: (
-            <PublicRoute>
-                <LoginPage />
-            </PublicRoute>
-        ),
-    },
-    {
-        path: '/forbidden',
-        element: <ForbiddenPage />,
-    },
-    {
-        path: '*',
-        element: <NotFoundPage />,
-    }
+      },
+    ],
+  },
+  {
+    path: '/login',
+    errorElement: <AuthError />,
+    element: (
+      <PublicRoute>
+        <LoginPage />
+      </PublicRoute>
+    ),
+  },
+  {
+    path: '/forbidden',
+    element: <ForbiddenPage />,
+  },
+  {
+    path: '*',
+    element: <NotFoundPage />,
+  },
 ])

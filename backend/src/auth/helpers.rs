@@ -24,10 +24,15 @@ pub fn get_org_context(req: &HttpRequest) -> Result<OrganizationId, AuthError> {
 /// Check if the authenticated user has a specific permission
 /// Uses the cached permissions in Identity for O(1) lookup
 pub fn has_permission(req: &HttpRequest, permission: crate::iam::models::PermissionKey) -> bool {
-    req.extensions()
-        .get::<std::sync::Arc<Identity>>()
-        .map(|identity| identity.has_permission(permission))
-        .unwrap_or(false)
+    if let Ok(org_id) = get_org_context(req) {
+        req.extensions()
+            .get::<std::sync::Arc<Identity>>()
+            .map(|identity| identity.has_permission(org_id, permission))
+            .unwrap_or(false)
+    } else {
+        // If no org context is present, we cannot verify org-scoped permissions
+        false
+    }
 }
 
 /// Require a specific permission, returning error if not present

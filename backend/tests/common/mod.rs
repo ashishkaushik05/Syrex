@@ -243,7 +243,7 @@ pub async fn create_authed_user(
     // Easiest is to use the `app` struct if we had the service factory, but `create_test_service` consumes valid app.
 
     // Actually, `backend::auth::service::login` is public. We can use that.
-    let session = backend::auth::service::login(&app.db_pool, &phone, password)
+    let session = backend::auth::service::login(&app.db_pool, Some(phone.clone()), None, password)
         .await
         .expect("Login failed");
 

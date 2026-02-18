@@ -69,6 +69,16 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let minio_data = web::Data::new(minio);
 
     actix_web::HttpServer::new(move || {
+        let cors = actix_cors::Cors::default()
+            .allowed_origin("http://localhost:5173")
+            .allowed_origin("http://localhost:5174")
+            .allowed_origin("http://localhost:5175")
+            .allowed_origin("http://127.0.0.1:5173")
+            .allow_any_method()
+            .allow_any_header()
+            .supports_credentials()
+            .max_age(3600);
+
         actix_web::App::new()
             // Phase 20: Production Safety Middleware
             .wrap(middleware::SecurityHeaders)
@@ -76,6 +86,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             .wrap(middleware::RequestLogger)
             .wrap(middleware::RateLimiter::new())
             .wrap(middleware::RequestTimeout::default())
+            .wrap(cors) // CORS must be outer-most to handle all responses
             // Application data
             .app_data(pool_data.clone())
             .app_data(storage_data.clone())

@@ -22,24 +22,34 @@ pub async fn login(
     creds: ValidatedJson<LoginRequest>,
 ) -> Result<HttpResponse, actix_web::error::Error> {
     let creds = creds.into_inner();
-    tracing::debug!("Login attempt for phone: {}", creds.phone);
+    let identifier = creds
+        .phone
+        .clone()
+        .or(creds.email.clone())
+        .unwrap_or_else(|| "unknown".to_string());
+    tracing::debug!("Login attempt for: {}", identifier);
 
-    let session = service::login(&pool, &creds.phone, &creds.password)
-        .await
-        .map_err(|e| match e {
-            AuthError::InvalidCredentials => {
-                tracing::warn!("Invalid credentials for phone: {}", creds.phone);
-                error::ErrorUnauthorized(e)
-            }
-            _ => {
-                tracing::error!("Login error for phone {}: {:?}", creds.phone, e);
-                error::ErrorInternalServerError(e)
-            }
-        })?;
+    let session = service::login(
+        &pool,
+        creds.phone.clone(),
+        creds.email.clone(),
+        &creds.password,
+    )
+    .await
+    .map_err(|e| match e {
+        AuthError::InvalidCredentials => {
+            tracing::warn!("Invalid credentials for: {}", identifier);
+            error::ErrorUnauthorized(e)
+        }
+        _ => {
+            tracing::error!("Login error for {}: {:?}", identifier, e);
+            error::ErrorInternalServerError(e)
+        }
+    })?;
 
     tracing::info!(
-        "Successful login for phone: {}, session_id: {}",
-        creds.phone,
+        "Successful login for: {}, session_id: {}",
+        identifier,
         session.id
     );
 

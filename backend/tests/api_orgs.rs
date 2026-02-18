@@ -13,9 +13,11 @@ async fn test_org_lifecycle() {
 
     // 1. Create Organization
     let create_req = CreateOrgRequest {
-        name: "Acme Corp".to_string(),
+        name: "Test Org".to_string(),
         org_type: OrganizationType::Company,
         parent_id: None,
+        manager_id: None,
+        status: OrganizationStatus::Active,
     };
 
     let _response = client

@@ -1,6 +1,6 @@
 use crate::config::Settings;
 use tracing_bunyan_formatter::{BunyanFormattingLayer, JsonStorageLayer};
-use tracing_log::LogTracer;
+use tracing_log::LogTracer; 
 use tracing_subscriber::{EnvFilter, Registry, layer::SubscriberExt};
 
 pub fn init(settings: &Settings) -> Result<(), Box<dyn std::error::Error>> {

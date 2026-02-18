@@ -7,6 +7,11 @@ export const PERMISSIONS = {
     VIEW: 'iam:view',
     MANAGE: 'iam:manage',
   },
+  USERS: {
+    READ: 'users:read',
+    WRITE: 'users:write',
+    DELETE: 'users:delete',
+  },
   CATALOG: {
     READ: 'catalog:read',
     WRITE: 'catalog:write',
@@ -16,6 +21,7 @@ export const PERMISSIONS = {
     READ: 'assets:read',
     WRITE: 'assets:write',
     DELETE: 'assets:delete',
+    TRANSFER: 'assets:write', // Granularity Drift fix
   },
   OUTLET: {
     READ: 'outlet:read',
@@ -47,5 +53,3 @@ export const PERMISSIONS = {
     EXPORT: 'reports:export',
   },
 } as const
-
-export type Permission = typeof PERMISSIONS[keyof typeof PERMISSIONS][keyof typeof PERMISSIONS[keyof typeof PERMISSIONS]]

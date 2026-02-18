@@ -45,6 +45,7 @@ aws-config = { version = "1.1", features = ["behavior-version-latest"] }
 aws-sdk-s3 = { version = "1.15", features = ["behavior-version-latest"] }
 actix-multipart = "0.6"
 ammonia = "4.1.2"
+actix-cors = "0.7"
 
 [dev-dependencies]
 actix-http = "3.11.2"

@@ -1,11 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { userService, AddUserToOrgDto } from "./user-service"
-import { queryKeys } from "@/lib/query-keys"
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { orgs } from '@/api/sdk/org'
+import { queryKeys } from '@/lib/query-keys'
 
 export const useUsers = (orgId: string) => {
   return useQuery({
     queryKey: queryKeys.users.list(orgId),
-    queryFn: () => userService.getUsers(orgId),
+    queryFn: () => orgs.listUsers(orgId),
     enabled: !!orgId,
   })
 }
@@ -14,8 +14,8 @@ export const useAddUserToOrg = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ orgId, data }: { orgId: string; data: AddUserToOrgDto }) =>
-      userService.addUserToOrg(orgId, data),
+    mutationFn: ({ orgId, userId }: { orgId: string; userId: string }) =>
+      orgs.assignUser(orgId, userId),
     onSuccess: (_, { orgId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.users.list(orgId) })
     },
@@ -27,7 +27,7 @@ export const useRemoveUserFromOrg = () => {
 
   return useMutation({
     mutationFn: ({ orgId, userId }: { orgId: string; userId: string }) =>
-      userService.removeUserFromOrg(orgId, userId),
+      orgs.unassignUser(orgId, userId),
     onSuccess: (_, { orgId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.users.list(orgId) })
     },

@@ -8,83 +8,91 @@
 
 ## Phase 1 — Project Bootstrap (Foundation)
 **Goal:** Create a rock-solid base so nothing needs rewriting later.
-- [ ] Initialize Vite + React + TS (Strict)
-- [ ] Configure Tailwind CSS + PostCSS
-- [ ] Install & Configure shadcn/ui
-- [ ] Scaffold Directory Structure (Feature-based)
-- [ ] Configure ESLint + Prettier
-- [ ] Configure Absolute Imports (`@/`)
+- [x] Initialize Vite + React + TS (Strict)
+- [x] Configure Tailwind CSS + PostCSS
+- [x] Install & Configure shadcn/ui
+- [x] Scaffold Directory Structure (Feature-based)
+- [x] Configure ESLint + Prettier
+- [x] Configure Absolute Imports (`@/`)
 
 ## Phase 2 — Core App Infrastructure
 **Goal:** Install global plumbing once.
-- [ ] Setup `lib/api.ts` (Axios instance with interceptors)
-- [ ] Setup `app/providers.tsx` (QueryClient, Theme, Toasts)
-- [ ] Implement Error Interceptor (Auto-logout on 401)
-- [ ] Implement Toast System
+- [x] Setup `lib/api.ts` (Axios instance with interceptors)
+- [x] Setup `app/providers.tsx` (QueryClient, Theme, Toasts)
+- [x] Implement Error Interceptor (Auto-logout on 401)
+- [x] Implement Toast System
 
 ## Phase 3 — Authentication System
 **Goal:** Get login + session bootstrapping working.
-- [ ] Build Login Page
-- [ ] Implement Cookie Session Handling
-- [ ] Implement `/auth/me` Bootstrap Hook
-- [ ] Create Zustand Auth Store
-- [ ] Create `AuthGuard` Component
-- [ ] Implement Auto-logout
+- [x] Build Login Page
+- [x] Implement Cookie Session Handling
+- [x] Implement `/auth/me` Bootstrap Hook
+- [x] Create Zustand Auth Store
+- [x] Create `AuthGuard` Component
+- [x] Implement Auto-logout
 
 ## Phase 4 — Layout System
 **Goal:** Build the skeleton once.
-- [ ] Build `DashboardLayout`
-- [ ] Implement Sidebar (Collapsible, Mobile-friendly)
-- [ ] Implement Header & User Dropdown
-- [ ] Implement Org Switcher
-- [ ] Implement Breadcrumbs
+- [x] Build `DashboardLayout`
+- [x] Implement Sidebar (Collapsible, Mobile-friendly)
+- [x] Implement Header & User Dropdown
+- [x] Implement Org Switcher
+- [x] Implement Breadcrumbs
 
 ## Phase 5 — Permissions Layer (RBAC UI)
 **Goal:** Prevent UI bugs early.
-- [ ] Create `<Can permission="x" />` Component
-- [ ] Create `usePermissions()` Hook
-- [ ] Implement Route-level Permission Guards
-- [ ] audit all protected routes
+- [x] Create `<Can permission="x" />` Component
+- [x] Create `usePermissions()` Hook
+- [x] Implement Route-level Permission Guards
+- [x] audit all protected routes
 
 ## Phase 6 — Shared UI System
 **Goal:** Build reusable primitives before features.
-- [ ] Build `PageHeader` Component
-- [ ] Build `<DataTable />` Abstraction (TanStack Table)
-- [ ] Build Form Wrapper (React Hook Form + Zod)
-- [ ] Build Confirmation Dialogs
-- [ ] Build Empty States & Error States
-- [ ] Build Skeleton Loaders
+- [x] Build `PageHeader` Component
+- [x] Build `<DataTable />` Abstraction (TanStack Table)
+- [x] Build Form Wrapper (React Hook Form + Zod)
+- [x] Build Confirmation Dialogs
+- [x] Build Empty States & Error States
+- [x] Build Skeleton Loaders
 
 ## Phase 7 — Organization & User Management
 **Admin-first module**
-- [ ] Org List & Hierarchy View
-- [ ] Org Create/Edit Forms
-- [ ] Users Table (with Role Management)
-- [ ] Assign Users to Orgs
-- [ ] Integrate `/iam/*` endpoints
+- [x] Org List & Hierarchy View
+- [x] Org Create/Edit Forms
+- [x] Users Table (with Role Management)
+- [x] Assign Users to Orgs
+- [x] Integrate `/iam/*` endpoints
 
 ## Phase 8 — Catalog + Inventory Foundation
 **Core business backbone**
-- [ ] Product CRUD
-- [ ] Asset List (with Filters)
-- [ ] Asset Detail Page
-- [ ] Batch Asset Creation
-- [ ] Status Chips (Sold, In Stock, Scrapped)
+- [x] Product CRUD
+- [x] Asset List (with Filters)
+- [x] Asset Detail Page
+- [x] Batch Asset Creation
+- [x] Status Chips (Sold, In Stock, Scrapped)
+
+## Phase 8.5 — Architecture Scale & Hardening (Intermission)
+**Preparing for scale (Year 2 Refactors)**
+- [x] Strict Query Keys System (Refactor)
+- [x] Centralized Route Config & Splitting
+- [x] Data Table URL State Sync (useDataTableParams)
+- [x] Route-level Suspense & Prefetching
+- [x] Sidebar Dynamic Generation
 
 ## Phase 9 — Outlets Module
 **Important for real-world ops**
-- [ ] Outlet List
-- [ ] Outlet Create/Edit
-- [ ] Outlet Detail Page
-- [ ] Org-scoped Validation
+- [x] Outlet List
+- [x] Outlet Create/Edit
+- [x] Outlet Detail Page
+- [x] Org-scoped Validation
 
 ## Phase 10 — Complaints System
 **First real workflow UI**
-- [ ] Complaint List (Filters + Search)
-- [ ] Complaint Detail Page
-- [ ] Create Complaint Form (`customer` role focus)
-- [ ] Assign Engineer UI
-- [ ] State Transitions (Resolve, Reject, Close)
+- [x] Complaint List (Filters + Search)
+- [x] Complaint Detail Page
+- [x] Create Complaint Form (`customer` role focus)
+- [x] Assign Engineer UI
+- [x] State Transitions (Resolve, Reject, Close)
 
 ## Phase 11 — Warranty Workflow UI
 **Killer feature: State machine visualization**

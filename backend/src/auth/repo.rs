@@ -67,6 +67,37 @@ pub async fn get_user_by_phone(
     }))
 }
 
+pub async fn get_user_by_email(
+    pool: &PgPool,
+    email: &str,
+) -> Result<Option<(User, secrecy::SecretString)>, AuthError> {
+    let result = sqlx::query!(
+        r#"
+        SELECT id, phone, name, email, avatar_url, status, created_at, password_hash
+        FROM users
+        WHERE email = $1
+        "#,
+        email
+    )
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(result.map(|r| {
+        (
+            User {
+                id: r.id,
+                phone: r.phone,
+                name: r.name,
+                email: r.email,
+                avatar_url: r.avatar_url,
+                status: r.status,
+                created_at: r.created_at,
+            },
+            secrecy::SecretString::new(r.password_hash),
+        )
+    }))
+}
+
 pub async fn get_user_by_id(pool: &PgPool, id: Uuid) -> Result<Option<User>, AuthError> {
     let user = sqlx::query_as!(
         User,

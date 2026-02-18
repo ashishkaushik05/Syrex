@@ -10,6 +10,7 @@ use sqlx::PgPool;
 use std::future::{Ready, ready};
 use std::rc::Rc;
 use std::sync::Arc;
+use uuid::Uuid;
 
 // There are two parts to Actix middleware:
 // 1. The factory (AuthMiddleware) which creates the service
@@ -98,7 +99,7 @@ where
                     let user_id = UserId(session.user_id);
 
                     // Batch query: Get all orgs for user
-                    let orgs = iam::repo::get_all_orgs_for_user(pool, user_id)
+                    let orgs: Vec<Uuid> = iam::repo::get_all_orgs_for_user(pool, user_id)
                         .await
                         .unwrap_or_default()
                         .into_iter()
@@ -110,17 +111,26 @@ where
                         .await
                         .unwrap_or_default();
 
-                    // Flatten all permissions into a single HashSet for O(1) lookup
-                    let mut permissions = std::collections::HashSet::new();
-                    for (_org_id, perms) in all_permissions {
-                        permissions.extend(perms); // Already PermissionKey
-                    }
+                    // Fetch organizational hierarchy for all orgs user is in
+                    let ancestry = crate::org::repo::get_org_ancestry(
+                        pool,
+                        &orgs
+                            .iter()
+                            .map(|id| crate::business::metadata::OrganizationId(*id))
+                            .collect::<Vec<_>>(),
+                    )
+                    .await
+                    .unwrap_or_default();
+
+                    let org_hierarchy: std::collections::HashMap<_, _> =
+                        ancestry.into_iter().collect();
 
                     Arc::new(Identity {
                         user_id: session.user_id,
                         phone: user.phone,
                         orgs,
-                        permissions,
+                        permissions: all_permissions, // No longer flattened
+                        org_hierarchy,
                     })
                 }
                 Ok(None) => {

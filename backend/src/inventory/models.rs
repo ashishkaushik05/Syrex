@@ -37,6 +37,7 @@ pub struct LedgerEntry {
 pub struct CreateAssetRequest {
     pub product_id: ProductId,
     pub serial_number: String,
+    pub current_outlet_id: Option<OutletId>,
     pub manufactured_at: Option<DateTime<Utc>>,
     // Image handled separately in multipart
 }
@@ -85,7 +86,7 @@ pub struct ListAssetsQuery {
     pub offset: Option<i64>,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Serialize, Deserialize, Validate)]
 pub struct BatchCreateAssetItem {
     pub product_id: ProductId,
     pub serial_number: String,
@@ -97,5 +98,7 @@ pub struct BatchCreateAssetItem {
 
 #[derive(Debug, Deserialize, Validate)]
 pub struct BatchCreateAssetsRequest {
+    pub outlet_id: Option<OutletId>,
+    #[validate(length(min = 1))]
     pub assets: Vec<BatchCreateAssetItem>,
 }

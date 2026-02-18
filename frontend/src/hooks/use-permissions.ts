@@ -1,5 +1,6 @@
 import { useAuth } from './use-auth'
 import { useMemo } from 'react'
+import { PermissionKey } from '@/api/types'
 
 export function usePermissions() {
   const { user, activeOrgId, organizations } = useAuth()
@@ -8,20 +9,20 @@ export function usePermissions() {
     return organizations.find((org) => org.id === activeOrgId)
   }, [organizations, activeOrgId])
 
-  const permissions = activeOrg?.permissions || []
-  const role = activeOrg?.role || null
+  const permissions = (activeOrg?.permissions as PermissionKey[]) || []
+  const roles = activeOrg?.roles || []
 
-  const hasPermission = (permission: string) => {
+  const hasPermission = (permission: PermissionKey) => {
     return permissions.includes(permission)
   }
 
   const hasRole = (targetRole: string) => {
-    return role === targetRole
+    return roles.includes(targetRole)
   }
 
   return {
     permissions,
-    role,
+    roles,
     hasPermission,
     hasRole,
     isLoading: !user, // or use auth status

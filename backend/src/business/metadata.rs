@@ -444,5 +444,18 @@ pub enum OrganizationType {
     Fallback,
     /// Warehouse/storage facility
     Warehouse,
+    /// Geographic branch/office
+    Branch,
 }
 impl_sqlx_enum_as_text!(OrganizationType);
+
+/// Organization operational status
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum OrganizationStatus {
+    Active,
+    Inactive,
+    #[default]
+    Onboarding,
+}
+impl_sqlx_enum_as_text!(OrganizationStatus);

@@ -328,3 +328,53 @@ pub async fn restore_outlet(pool: &PgPool, id: OutletId) -> Result<(), sqlx::Err
 
     Ok(())
 }
+pub async fn check_outlet_name_exists(
+    pool: &PgPool,
+    org_id: crate::business::metadata::OrganizationId,
+    name: &str,
+) -> Result<bool, sqlx::Error> {
+    let exists = sqlx::query!(
+        r#"
+        SELECT EXISTS(
+            SELECT 1 FROM outlets
+            WHERE org_id = $1
+            AND LOWER(name) = LOWER($2)
+            AND deleted_at IS NULL
+        ) as "exists!"
+        "#,
+        org_id.0,
+        name
+    )
+    .fetch_one(pool)
+    .await?
+    .exists;
+
+    Ok(exists)
+}
+
+pub async fn check_outlet_name_exists_exclude_id(
+    pool: &PgPool,
+    org_id: crate::business::metadata::OrganizationId,
+    name: &str,
+    exclude_id: OutletId,
+) -> Result<bool, sqlx::Error> {
+    let exists = sqlx::query!(
+        r#"
+        SELECT EXISTS(
+            SELECT 1 FROM outlets
+            WHERE org_id = $1
+            AND LOWER(name) = LOWER($2)
+            AND id != $3
+            AND deleted_at IS NULL
+        ) as "exists!"
+        "#,
+        org_id.0,
+        name,
+        exclude_id.0
+    )
+    .fetch_one(pool)
+    .await?
+    .exists;
+
+    Ok(exists)
+}

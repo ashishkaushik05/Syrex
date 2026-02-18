@@ -52,7 +52,8 @@ async fn test_auth_flow_and_batch_assign() {
 
     // 2. Login
     let login_req = LoginRequest {
-        phone: phone.clone(),
+        phone: Some(phone.clone()),
+        email: None,
         password: password.to_string(), // LoginRequest takes String, not Secret
     };
 

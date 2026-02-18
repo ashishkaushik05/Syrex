@@ -1,27 +1,32 @@
-import { useAuth } from "@/hooks/use-auth"
-import { Navigate, useLocation } from "react-router-dom"
+import { useAuth } from '@/hooks/use-auth'
+import { Navigate, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 
 interface AuthGuardProps {
-    children: React.ReactNode
+  children: React.ReactNode
 }
 
+import { AppLoader } from '@/components/layout/app-loader'
+
 export function AuthGuard({ children }: AuthGuardProps) {
-    const { status } = useAuth()
-    const location = useLocation()
+  const { status, checkAuth } = useAuth()
+  const location = useLocation()
+  const [isChecking, setIsChecking] = useState(false)
 
-    // Wait for auth verification to complete
-    // Assuming 'idle' or 'loading' status might exist, but based on store it seemed simpler.
-    // If user is null but status is authenticated, it's an inconsistency, but let's rely on user object or status.
-    // Checking previous store code (from memory/context):
-    // status: 'idle' | 'authenticated' | 'unauthenticated'
-
-    if (status === 'idle') {
-        return null // Or a loading spinner
+  useEffect(() => {
+    if (status === 'idle' && !isChecking) {
+      setIsChecking(true)
+      checkAuth().finally(() => setIsChecking(false))
     }
+  }, [status, checkAuth, isChecking])
 
-    if (status === 'unauthenticated') {
-        return <Navigate to="/login" state={{ from: location }} replace />
-    }
+  if (status === 'idle' || status === 'loading') {
+    return <AppLoader />
+  }
 
-    return <>{children}</>
+  if (status === 'unauthenticated') {
+    return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
+  return <>{children}</>
 }

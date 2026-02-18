@@ -10,7 +10,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     );
 
     cfg.service(
-        web::scope("/auth")
+        web::scope("/api/v1/auth")
             .route("/users", web::post().to(crate::auth::handlers::register))
             .route("/login", web::post().to(crate::auth::handlers::login))
             .route("/logout", web::post().to(crate::auth::handlers::logout))
@@ -66,6 +66,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .configure(crate::warranty::api::configure)
             .configure(crate::attachment::api::configure)
             .configure(crate::reporting::api::configure)
-            .configure(crate::analytics::api::configure),
+            .configure(crate::analytics::api::configure)
+            .route("/health", web::get().to(crate::api::health::health_check)),
     );
 }

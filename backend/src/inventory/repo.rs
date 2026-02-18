@@ -13,6 +13,7 @@ pub async fn create_asset<'e, E>(
     serial_number: String,
     status: AssetStatus,
     condition: AssetCondition,
+    current_outlet_id: Option<OutletId>,
     manufactured_at: DateTime<Utc>,
 ) -> Result<Asset, sqlx::Error>
 where
@@ -22,9 +23,9 @@ where
         Asset,
         r#"
         INSERT INTO assets (
-            id, product_id, serial_number, status, condition, manufactured_at
+            id, product_id, serial_number, status, condition, current_outlet_id, manufactured_at
         )
-        VALUES ($1, $2, $3, $4, $5, $6)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
         RETURNING
             id as "id: AssetId",
             product_id as "product_id: ProductId",
@@ -42,6 +43,7 @@ where
         serial_number,
         status as AssetStatus,
         condition as AssetCondition,
+        current_outlet_id.map(|o| o.0),
         manufactured_at
     )
     .fetch_one(executor)

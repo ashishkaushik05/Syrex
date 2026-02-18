@@ -8,6 +8,21 @@ use std::future::{Ready, ready};
 use std::rc::Rc;
 use uuid::Uuid;
 
+/// DEPRECATED: OrgContextMiddleware
+///
+/// This middleware attempted to extract OrganizationId from path parameters
+/// at the global scope level. However, it executes BEFORE Actix-Web matches
+/// routes, so path parameters like {id} are not yet available.
+///
+/// **Solution**: PermissionGuard now extracts org_id directly from matched
+/// route parameters AFTER routing has occurred. This is more reliable and
+/// requires no separate middleware.
+///
+/// **Status**: This middleware is kept for reference but is NO LONGER USED.
+/// It has been removed from the global /api/v1 scope in api/mod.rs.
+///
+/// **Date**: February 15, 2026
+///
 /// Middleware to extract and set OrganizationId in request extensions
 /// This ensures org_id is available for permission checks
 ///
@@ -74,13 +89,36 @@ where
 /// 2. Query parameter (?org_id=...)
 /// 3. Header (X-Organization-Id)
 fn extract_org_id(req: &ServiceRequest) -> Option<OrganizationId> {
-    // 1. Try path parameter
-    // Look for "org_id" in the path match info
-    if let Some(org_id_str) = req.match_info().get("org_id")
+    // 1. Try path match info (if available)
+    let match_info = req.match_info();
+    let org_id_opt = match_info.get("org_id").or_else(|| match_info.get("id"));
+
+    if let Some(org_id_str) = org_id_opt
         && let Ok(uuid) = Uuid::parse_str(org_id_str)
     {
+        tracing::debug!("Extracted org_id from match_info: {}", uuid);
         return Some(OrganizationId(uuid));
     }
+
+    // 2. Manual Path Parsing Fallback (for Middleware running before router)
+    // Heuristic: Look for "/orgs/<UUID>" segment
+    let path = req.path();
+    tracing::debug!("Analyzing path for UUID: {}", path);
+
+    let segments: Vec<&str> = path.split('/').collect();
+    // iterate window of 2 to find "orgs" -> "uuid"
+    for window in segments.windows(2) {
+        if let [prev, curr] = window {
+            if *prev == "orgs" {
+                if let Ok(uuid) = Uuid::parse_str(curr) {
+                    tracing::debug!("Extracted org_id from path manual parse: {}", uuid);
+                    return Some(OrganizationId(uuid));
+                }
+            }
+        }
+    }
+
+    tracing::debug!("Path match_info did not contain org_id or id. Trying query/header.");
 
     // 2. Try query parameter
     if let Some(org_id) = req.uri().query().and_then(|query| {
