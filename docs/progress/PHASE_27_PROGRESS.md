@@ -71,6 +71,44 @@ Created comprehensive integration test suites for:
   - `BatchTransferRequest`, `BatchDeleteRequest`, `SellAssetRequest`
   - `ListAssetsQuery`
 
+---
+
+## Update: 2026-02-23
+
+### Middleware Bug — PermissionGuard org_id extraction ✅ Fixed
+
+**Root Cause**: `OrgContextMiddleware` ran at the global `/api/v1` scope before Actix-Web
+matched route parameters. This left `match_info` empty at middleware execution time, so
+org_id could never be extracted from path params like `{id}`.
+
+**Fix applied to** `src/middleware/permission.rs`:
+- Deprecated `OrgContextMiddleware` (removed from middleware stack)
+- Built context-aware org_id extraction directly into `PermissionGuard`:
+  - `/orgs/*` routes → `{id}` path param IS the org_id
+  - All other entity routes → require `?org_id=` or `X-Organization-Id` header
+  - No org_id resolvable → global check (permission in any org), handler filters
+- Hierarchical permission inheritance (`has_permission` recursive traversal) now works E2E
+- Also removed the incorrect fallback that treated `outlet_id` path params as org_ids
+
+**Verified with live smoke tests**:
+- `GET /api/v1/orgs` → 200, 4 orgs returned (global check)
+- `GET /api/v1/orgs/90000000-0000-0000-0000-000000000001` → 200, scoped check passes
+- `GET /api/v1/outlets` → 200, 3 outlets returned (global check)
+
+### Dev Environment Reset ✅
+- Rebuilt Docker containers: PostgreSQL 16, Redis 7, MinIO
+- Applied all 30+ migrations via `sqlx migrate run`
+- Fixed `scripts/seed_test_data.sql` — org IDs remapped from `10000000-...` to
+  correct migration-seeded IDs `90000000-...` (was colliding with `uniq_company_root` constraint)
+- Seed now completes cleanly: 4 users, 3 outlets, 5 products, 5 assets, 4 complaints
+
+**Test credentials** (password: `password123`):
+| User | Phone | Org | Role |
+|------|-------|-----|------|
+| Test Admin | `919876543210` | Syrex Corp | Admin (full permissions) |
+| Test Manager | `919876543211` | North Region | Manager |
+| Test Staff | `919876543212` | South Region | Staff |
+
 ### Remaining Tasks
 
 #### Integration Tests (Remaining)

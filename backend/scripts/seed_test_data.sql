@@ -19,7 +19,6 @@ DELETE FROM products WHERE name LIKE 'Test %';
 DELETE FROM outlets WHERE name LIKE 'Test %';
 DELETE FROM user_role_assignments WHERE user_id IN (SELECT id FROM users WHERE phone LIKE '9198765%');
 DELETE FROM user_org_assignments WHERE user_id IN (SELECT id FROM users WHERE phone LIKE '9198765%');
-DELETE FROM organizations WHERE name LIKE 'Test %';
 DELETE FROM users WHERE phone LIKE '9198765%';
 
 -- Seed Test Users
@@ -32,17 +31,17 @@ INSERT INTO users (id, email, password_hash, name, phone, created_at) VALUES
 ('00000000-0000-0000-0000-000000000003', 'test.staff@example.com', '$argon2id$v=19$m=19456,t=2,p=1$zI/V1/aOX/wNaUKy02OwPw$zs78+IQB0uSlbjFSHICUJUaCm+Vy+HCBAB4esUAgXbc', 'Test Staff User', '919876543212', NOW()),
 ('00000000-0000-0000-0000-000000000004', 'test.unverified@example.com', '$argon2id$v=19$m=19456,t=2,p=1$zI/V1/aOX/wNaUKy02OwPw$zs78+IQB0uSlbjFSHICUJUaCm+Vy+HCBAB4esUAgXbc', 'Test Unverified User', '919876543213', NOW());
 
--- Seed Test Organizations
-INSERT INTO organizations (id, name, type, created_at) VALUES
-('10000000-0000-0000-0000-000000000001', 'Test Company', 'company', NOW()),
-('10000000-0000-0000-0000-000000000002', 'Test Region', 'region', NOW()),
-('10000000-0000-0000-0000-000000000003', 'Test Outlet', 'outlet', NOW());
+-- Organizations already seeded by IAM migrations:
+--   90000000-0000-0000-0000-000000000001  Syrex Corp   (company / root)
+--   90000000-0000-0000-0000-000000000002  North Region (region)
+--   90000000-0000-0000-0000-000000000003  South Region (region)
+--   90000000-0000-0000-0000-000000000004  East Region  (region)
 
 -- Seed Test Outlets
 INSERT INTO outlets (id, name, outlet_type, phone, org_id, address, city, state, pincode, created_at) VALUES
-('20000000-0000-0000-0000-000000000001', 'Test Main Outlet', 'exclusive_store', '919876543220', '10000000-0000-0000-0000-000000000001', '123 Main Street', 'Mumbai', 'Maharashtra', '400001', NOW()),
-('20000000-0000-0000-0000-000000000002', 'Test Service Center', 'dealer', '919876543221', '10000000-0000-0000-0000-000000000002', '456 Service Road', 'Pune', 'Maharashtra', '411001', NOW()),
-('20000000-0000-0000-0000-000000000003', 'Test Warehouse', 'distributor', '919876543222', '10000000-0000-0000-0000-000000000001', '789 Warehouse Lane', 'Bangalore', 'Karnataka', '560001', NOW());
+('20000000-0000-0000-0000-000000000001', 'Test Main Outlet', 'exclusive_store', '919876543220', '90000000-0000-0000-0000-000000000001', '123 Main Street', 'Mumbai', 'Maharashtra', '400001', NOW()),
+('20000000-0000-0000-0000-000000000002', 'Test Service Center', 'dealer', '919876543221', '90000000-0000-0000-0000-000000000002', '456 Service Road', 'Pune', 'Maharashtra', '411001', NOW()),
+('20000000-0000-0000-0000-000000000003', 'Test Warehouse', 'distributor', '919876543222', '90000000-0000-0000-0000-000000000001', '789 Warehouse Lane', 'Bangalore', 'Karnataka', '560001', NOW());
 
 -- Seed Test Products
 INSERT INTO products (id, name, category, brand_name, description, base_price, warranty_months, created_at) VALUES
@@ -70,22 +69,22 @@ INSERT INTO complaints (id, asset_id, outlet_id, customer_name, customer_phone, 
 -- Assign roles to test users
 -- Note: Roles must exist in the system (created by migrations)
 INSERT INTO user_role_assignments (user_id, role_id, org_id)
-SELECT '00000000-0000-0000-0000-000000000001', id, '10000000-0000-0000-0000-000000000001'
+SELECT '00000000-0000-0000-0000-000000000001', id, '90000000-0000-0000-0000-000000000001'
 FROM roles WHERE name = 'Admin' LIMIT 1;
 
 INSERT INTO user_role_assignments (user_id, role_id, org_id)
-SELECT '00000000-0000-0000-0000-000000000002', id, '10000000-0000-0000-0000-000000000002'
+SELECT '00000000-0000-0000-0000-000000000002', id, '90000000-0000-0000-0000-000000000002'
 FROM roles WHERE name = 'Manager' LIMIT 1;
 
 INSERT INTO user_role_assignments (user_id, role_id, org_id)
-SELECT '00000000-0000-0000-0000-000000000003', id, '10000000-0000-0000-0000-000000000003'
+SELECT '00000000-0000-0000-0000-000000000003', id, '90000000-0000-0000-0000-000000000003'
 FROM roles WHERE name = 'Staff' LIMIT 1;
 
 -- Assign users to organizations
 INSERT INTO user_org_assignments (user_id, org_id) VALUES
-('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001'),
-('00000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002'),
-('00000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003');
+('00000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001'),
+('00000000-0000-0000-0000-000000000002', '90000000-0000-0000-0000-000000000002'),
+('00000000-0000-0000-0000-000000000003', '90000000-0000-0000-0000-000000000003');
 
 -- Display summary
 DO $$

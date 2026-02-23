@@ -1,8 +1,50 @@
+# ==============================================================
+# Environment & Secrets  — NEVER commit these
+# ==============================================================
+.env
+.env.*
+!.env.example
 
-# Generated files
-/backend/cookies_*.txt
-/backend/*.log
+# Session / auth cookie files produced by curl --cookie-jar
+backend/cookies*.txt
+backend/refined_cookies*.txt
+backend/*_cookies*.txt
 
-# SQLx query cache
-/backend/.sqlx/
-/backend/scripts/node_modules
+# ==============================================================
+# Logs
+# ==============================================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+backend/scripts/*.log
+
+# ==============================================================
+# Build artefacts
+# ==============================================================
+backend/target/
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# ==============================================================
+# SQLx
+# ==============================================================
+backend/.sqlx/
+
+# ==============================================================
+# Editor directories
+# ==============================================================
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
